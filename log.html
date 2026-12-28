@@ -787,7 +787,41 @@ expose flag2. (The NOSC defaults also differ from stock V6: CINTR ^C, CQUIT ^B, 
 reboot — the reboot was unnecessary. The practical rule: once tn has set RAW, ^C is
 gone and ^\ (FS) is the way out.</p>
 
-<h2>29. Next steps</h2>
+<h2>29. hosts, reset and the band pair — implemented <span class="date">28 Dec 2026</span></h2>
+
+<p><code>hosts</code> — the path fix (/host_status → /etc/host_status), its 1979 host
+table replaced by the 16 hosts of our <code>/usr/net/hnames</code> (names and numbers, in
+that order), and the “alive” walk now starts at entry 0 instead of 1. Tested: after a
+telnet from ILLINOIS, <code>hosts</code> → “Alive Hosts are: ILLINOIS”; <code>hosts
+ILLINOIS</code> → “Host ILLINOIS is alive”; <code>hosts UTAH-10</code> → “Host UTAH-10 is
+Dead - reason unknown”. (The daemon marks a host alive only when it hears NCP traffic from
+it — hr_rfc / hr_rst / hr_nop call hs_alive — so an idle host reads as dead anyway.)</p>
+
+<p><code>reset</code> — reset.c + net_reset.s compiled, /usr/bin/reset installed. Two fixes
+were needed to make it work: the shipped net_reset.s stub uses the argument-slot
+convention, but syscall 51 has count 0 in sysent and net_reset() takes the host number
+from u.u_ar0[R0] — the stub must be the alarm style (<code>mov 4(r5),r0; sys net_reset</code>).
+And reset.c passed a pointer (&amp;hostname); the host number is the low byte of the
+node's i_addr[0] — after stat() it is <code>buf[6] &amp; 0377</code>. Tested: with a tn
+session open from ILLINOIS to HARVARD, <code>reset ILLINOIS</code> on HARVARD dropped the
+session on the spot (h_dead on both ends); telnet worked again afterwards.</p>
+
+<p>False alarm on the way: /unix is a stock non-NCP kernel — no net symbols at all — the
+kernel that boots is rlnew, and there sysent[51] holds 0x4176 = the _net_res symbol
+(sysent[50] = _sendins).</p>
+
+<p><code>band_in</code> / <code>band_out</code> — the throughput pair. band_out opened
+/dev/net/nts (a host we do not have) → changed to the peer: ILLINOIS’s copy
+/dev/net/HARVARD, HARVARD’s copy /dev/net/ILLINOIS. Two V6 C traps cost a while:
+printf("%10.2f") is a memory fault in this libc (the print was changed to %dK via
+(int)(x/1024.0) — a plain (int) cast overflows above 32767), and a local
+<code>double</code> placed after the other locals memory-faults too (alignment) — moving
+the two doubles to the top of main’s declarations fixed it. Plus a zero-elapsed guard.
+Result: band_in on HARVARD, band_out 100 on ILLINOIS →
+“ band_in   100K chars at 10K baud by Thu Jan  1 96:44:48 1970” and
+“ -   100K chars at 11K baud by Thu Jan  1 96:43:80 1970” (the run takes about a minute).</p>
+
+<h2>30. Next steps</h2>
 <ol>
 <li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third V6 host wanted, but later,
 once the disk images are final: a v6 cage node UCSB meant for other profiles (it does not
@@ -798,8 +832,7 @@ device, the 64-interrupt change, imp_swab, the poll and the fragment fix) as a p
 patch; send the fragment fix upstream (jdbruner's ncp branch) as well.</li>
 <li>Clean up the disks: the icheck duplicate (inode 1036), the test debris (/BIG*.TXT,
 /DIRLST*.TXT, /tmp/dd), and rebuild HARVARD without the “IMP:ldr” debug printfs.</li>
-<li>Remaining NCP user programs: hosts (path fix), reset, band_in/band_out (rename nts);
-netpr and host (NALCON) left out by choice; getdate waits for an ITS time server. Try V6
+<li>netpr and host (NALCON) left out by choice; getdate waits for an ITS time server. Try V6
 telnet (new and old, tn) to the other zoo hosts (TOPS-20AN, ITS, WAITS) once they are up.</li>
 <li>linux ncp-ftp against TENEX and ITS FTP servers, to confirm the RFC-following client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
