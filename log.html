@@ -597,7 +597,32 @@ imp49</code> cleared it: NETWORK ON, IMP ON 204130.</p>
 datagram really carries FINAL early, or the driver's EOM/IBF reading is at fault,
 and how 61 relates to the sender's message segmentation (allocate/bcnt).</p>
 
-<h2>23. Next steps</h2>
+<h2>23. Root cause: the simh IMP device dropped every datagram without PFLG_FINAL <span class="date">28 Dec 2026</span></h2>
+
+<p>The pdp11-imp device's own debug (<code>set debug stderr</code>; <code>set imp debug=IMP</code>)
+at the moment of the pad error: <code>udp_receive: count = 66 flags = 2</code>,
+<code>count = 64 flags = 2</code>, <code>count = 64 flags = 2</code>, <code>count = 13 flags = 3</code>.
+Flag bit 0 = FINAL, bit 1 = READY: the H316 IMP sends a long host-host message split
+into several datagrams (the host-interface buffers) and sets FINAL only on the last one.</p>
+
+<p>But <code>imp_udp_receive</code> (jdbruner's port) assumed <em>one datagram = one
+message</em> ("PFLG_FINAL indicates this is a complete message") and only started reading
+a datagram when FINAL was set — its while-loop simply threw away the non-final pieces.
+So the V6 driver ever saw only the last fragment (13 words = "\r\nken:6:1::/usr/ken:\r\n"),
+took it for a leader → Pad error. Small messages (one datagram, FINAL) worked — hence the
+115-byte SEND.</p>
+
+<p><strong>Fix</strong> (pdp11_imp.c): take the words of every datagram
+(<code>ipos = 1; ilen = count;</code>), PFLG_FINAL only sets is_last; the poll function
+keeps any datagram with count&gt;1 the same way. Rebuilt pdp11-imp from open-simh 87eb7d5e +
+work/simh/open-simh-imp-full.diff (updated to include the fix; pdp11_ii.c copied from the
+zoo and its <code>extern int32 int_req[]</code> → <code>t_int_reqs</code> to compile),
+installed in run/ext/pdp11-imp/pdp11, both V6 hosts rebooted.</p>
+
+<p>Verified: V6↔V6 put /tmp/big → /BIG4.TXT = 435 bytes (the whole file, no pad error);
+TENEX SEND DIRL2.TXT → /DIRLST3.TXT = 910 bytes, "File transfer completed ok".</p>
+
+<h2>24. Next steps</h2>
 <ol>
 <li>Once the zoo is up: linux ncp-ftp against TENEX and ITS FTP servers, to confirm the client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
