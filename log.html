@@ -739,8 +739,7 @@ Also built the second server from the svrtel install recipe: <code>/usr/net/etc/
 = svrtel.c with <code>#define OLDTLNT</code> prepended → listens on socket 1.</p>
 
 <p>Tested (ILLINOIS↔HARVARD): <code>tn HARVARD 1</code> → Open → login: → root → shell;
-FS (^\) quits — one typed FS char, the tty is RAW so ^C no longer signals (a stuck session
-cost a reboot). <code>nice_telnet</code> → “Host: ” → HARVARD → Connection open → login.
+FS (^\) quits — one typed FS char, the tty is RAW, so ^C no longer signals — see §28. <code>nice_telnet</code> → “Host: ” → HARVARD → Connection open → login.
 <code>quick_telnet</code> invoked through a copy named HARVARD → same. <code>nice_tn</code>
 → “Host:” → Open. <code>nsw</code> → telnet nsw (not in our host table → “Host nsw not in
 host table”). <code>bigftp HARVARD</code> → 300 greeting, bye → 231 Toodles. tn ILLINOIS 1
@@ -748,7 +747,47 @@ from HARVARD also works (srvrtelnet on both). getdate: built and installed, not 
 socket-37 time servers are the MIT ITS hosts, which are not in the single profile yet
 (it is the RFC 738 time server; will work when an ITS host is up).</p>
 
-<h2>28. Next steps</h2>
+<h2>28. What RAW leaves you: how to abort tn — and why ^@ does not help <span class="date">28 Dec 2026</span></h2>
+
+<p>The question came up after §27: with the tty RAW and ^C dead, surely some character
+still aborts tn — ^@, for instance? Looked it up in the manual and in the driver.</p>
+
+<p>tty(4) on raw mode: “No erase or kill processing is done; the end-of-file character
+(EOT), the interrupt character (DEL) and the quit character (FS) are not treated
+specially.” The source agrees (dmr/tty.c, ttyinput): the signal block is the only
+pre-RAW special case and it is gated —
+<code>((tp-&gt;t_flag2 &amp; EEI) || ((t_flags &amp; RAW) == 0))</code> — while erase,
+kill, EOT, freeze/thaw (^S/^Q), retype and clear all sit in the else branch of
+<code>if (t_flags &amp; RAW) putc(c, &amp;tp-&gt;t_canq);</code>. With RAW set every byte
+is queued and each one wakes the reader: ^C, ^Z, DEL, ^\ are all just data.</p>
+
+<p>^@ (NUL) is not special anywhere in this driver — no code path touches c==0 — unlike
+some other machines where ^@ is a break. Tried live: C-@ inside a tn session reached the
+far side as an ordinary character (the remote tty echoed ^@) and nothing happened.</p>
+
+<p>The way out is the program's own escape. tn says so in its own text: “Only a single
+control character is recognized: the FS character (usually control-backslash) zaps the
+connection and exits.” In the parent's read loop <code>if (buf[i] == '\034') endit();</code>
+— endit kills the child (signal 9), restores the tty flags and exits. One ^\ gets the
+local shell back, from the prompt or after a command.</p>
+
+<p>Two more exits that don't depend on tn: the connection closing — the child reads 0
+from the net → <code>kill(parent, SIGHUP)</code> → the parent's <code>signal(1,
+&amp;endit)</code> does the same cleanup; and a signal from another login —
+<code>kill -1 &lt;pid&gt;</code> lands on that same handler.</p>
+
+<p>One driver hook exists: t_flag2 bit EEI — “Explicitly Enable Interrupts (allows
+^Q,^B,^A in raw mode)”. If a program set it, the driver would keep intr/quit/cntla
+alive in RAW. Nothing in the tree sets it (grep: only the check), and stty does not
+expose flag2. (The NOSC defaults also differ from stock V6: CINTR ^C, CQUIT ^B, CSPEC
+^A; stock V6 has DEL for interrupt and FS for quit.)</p>
+
+<p>And the earlier “stuck tn session” did not reproduce: re-running the same sequence
+(tn HARVARD 1 → root → ls /usr/bin → ^\) exits cleanly, as every attempt did after that
+reboot — the reboot was unnecessary. The practical rule: once tn has set RAW, ^C is
+gone and ^\ (FS) is the way out.</p>
+
+<h2>29. Next steps</h2>
 <ol>
 <li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third V6 host wanted, but later,
 once the disk images are final: a v6 cage node UCSB meant for other profiles (it does not
