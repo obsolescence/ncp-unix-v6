@@ -468,7 +468,46 @@ listing.)</p>
 <p>That closes it: V6↔V6 FTP is fine, and the failure against linux-ncp’s ncp-ftp is the
 authentic RFC-165/542-vs-Illinois socket-numbering difference of §17, as suspected.</p>
 
-<h2>19. Next steps</h2>
+<h2>19. Telnet from TENEX to HARV-11 <span class="date">28 Dec 2026</span></h2>
+
+<p>The zoo's BBN-TENEX (host 241 = 361 octal, IMP 49 host 3, BBN TENEX 1.34) came up with
+IMP 49 and the refreshed host table, logged in as GUEST, and ran its User Telnet 3.5
+(14-Jun-74) against HARV-11. The first answers were all
+<code>#HARVARD is incomplete, because host is disconnected.</code> — TENEX’s host-up
+table (IMPHRT) had no bit for 137. (A bare <code>211</code> at the <code>#</code> prompt
+does nothing: numbers are only the argument of the connect command — <code>conn 211</code>,
+octal.)</p>
+
+<p>The cause was upstream of the protocol: a stale IMP 49 from the morning’s V6 tests was
+still running on the same UDP ports, so when the zoo’s IMP 49 started every attach failed
+with <code>bind error 98 - Address already in use</code> (the console log says so; hi2–hi4
+then report <code>UNRECOVERABLE I/O ERROR</code>). TENEX had no working IMP at all, so its
+startup RESETs to the named hosts went nowhere. With the stale process killed and IMP 49
+restarted, and TENEX restarted on top of it, the exchange happens: TENEX sends RST to the
+hosts in its table, V6 answers reset-reply (its <code>/etc/host_status</code> now shows
+241 alive), and TENEX marks 137 up.</p>
+
+<p>Then the sockets. TENEX’s default foreign socket is 1, and its socket names are octal:
+<code>TERMINAL.TEST</code> is 23 octal = 19 decimal, which our svrtel does not listen on —
+that attempt waits two minutes and comes back <code>host is rejecting</code> (host up, no
+listener). 23 decimal is 27 octal:</p>
+
+<pre>
+#CONNection.to 211 27 is complete.#
+Undefined telnet control 377
+Undefined telnet control 373
+login: ROOT
+#
+</pre>
+
+<p>The “Undefined telnet control” lines are TENEX’s Telnet 3.5 not knowing the IAC option
+negotiation bytes the V6 svrtel sends — harmless; the getty prompt and the shell come
+through fine (HARVARD’s console logs <code>New Telnet server: connection on ttyA</code>).
+<code>ls</code> lists the V6 disk’s files. So a 1974 TENEX user Telnet, the V6 telnet server
+and the same NCP IMP link all agree — as long as the socket is 023 in the old octal
+numbering.</p>
+
+<h2>20. Next steps</h2>
 <ol>
 <li>Once the zoo is up: linux ncp-ftp against TENEX and ITS FTP servers, to confirm the client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
