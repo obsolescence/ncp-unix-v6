@@ -726,7 +726,29 @@ From: GUEST at BBN-TENEX, Subject: TENEX TO V6 MAIL.</li>
 had already closed) and <code>so_ucls: unmatched cls fr:361</code> twice — counted and
 logged; the delivery completed.</p>
 
-<h2>27. Next steps</h2>
+<h2>27. The rest of the telnet family, bigftp and getdate <span class="date">28 Dec 2026</span></h2>
+
+<p>Built on both V6 hosts from ncpp/: <code>/usr/bin/tn</code> (old-telnet-only client,
+needs hnconv.c; one source fix — it uses a bare <code>openparam</code>, add
+<code>struct openparams openparam;</code> after the include), <code>/usr/bin/nsw</code>,
+<code>/etc/bin/{nice_tn,nice_telnet,quick_telnet}</code> (auto-connect login-shell
+wrappers), <code>/usr/bin/bigftp</code> (userftp recompiled with termsize 8192) and
+<code>/usr/net/etc/getdate</code> from getdate2.c (include → net_open.h, hosts list →
+the zoo names SU-AI, MIT-AI, MIT-ML, MIT-DMS; links swab.o from ncpd/swab.s and alarm.o).
+Also built the second server from the svrtel install recipe: <code>/usr/net/etc/srvrtelnet</code>
+= svrtel.c with <code>#define OLDTLNT</code> prepended → listens on socket 1.</p>
+
+<p>Tested (ILLINOIS↔HARVARD): <code>tn HARVARD 1</code> → Open → login: → root → shell;
+FS (^\) quits — one typed FS char, the tty is RAW so ^C no longer signals (a stuck session
+cost a reboot). <code>nice_telnet</code> → “Host: ” → HARVARD → Connection open → login.
+<code>quick_telnet</code> invoked through a copy named HARVARD → same. <code>nice_tn</code>
+→ “Host:” → Open. <code>nsw</code> → telnet nsw (not in our host table → “Host nsw not in
+host table”). <code>bigftp HARVARD</code> → 300 greeting, bye → 231 Toodles. tn ILLINOIS 1
+from HARVARD also works (srvrtelnet on both). getdate: built and installed, not run — its
+socket-37 time servers are the MIT ITS hosts, which are not in the single profile yet
+(it is the RFC 738 time server; will work when an ITS host is up).</p>
+
+<h2>28. Next steps</h2>
 <ol>
 <li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third V6 host wanted, but later,
 once the disk images are final: a v6 cage node UCSB meant for other profiles (it does not
@@ -737,9 +759,9 @@ device, the 64-interrupt change, imp_swab, the poll and the fragment fix) as a p
 patch; send the fragment fix upstream (jdbruner's ncp branch) as well.</li>
 <li>Clean up the disks: the icheck duplicate (inode 1036), the test debris (/BIG*.TXT,
 /DIRLST*.TXT, /tmp/dd), and rebuild HARVARD without the “IMP:ldr” debug printfs.</li>
-<li>Test the remaining NCP user programs — mail is done (§26); left: netpr, host, hosts,
-getdate, reset, band_in/band_out, the telnet variants; and try V6 telnet to the other zoo
-hosts (TOPS-20AN, ITS, WAITS).</li>
+<li>Remaining NCP user programs: hosts (path fix), reset, band_in/band_out (rename nts);
+netpr and host (NALCON) left out by choice; getdate waits for an ITS time server. Try V6
+telnet (new and old, tn) to the other zoo hosts (TOPS-20AN, ITS, WAITS) once they are up.</li>
 <li>linux ncp-ftp against TENEX and ITS FTP servers, to confirm the RFC-following client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
 <li>Write the quick-start doc and the zoo cage page; publish this log.</li>
