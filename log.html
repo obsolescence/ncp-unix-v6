@@ -27,12 +27,11 @@ simulated PDP-11, and get it talking to an IMP. <strong>Not TCP</strong> — the
 (the ACC device) in simh, and the arpanet-zoo simulated IMP.
 Work directory: <code>~/Documents/x5/pidp11/v6ncp/</code>.</p>
 
-<p class="status"><strong>Current state (28 Dec 2026):</strong> the reconstructed NOSC/Illinois
-<em>network Unix</em> kernel compiles, links, and boots to the login prompt
-(<code>rlnew</code> on the disk image; 35,932 text / 1,792 data / 11,088 bss).
-The ACC LH-DH/11 IMP interface is now emulated in the zoo’s simh (all device
-tests pass) and has been attached to a running H316 IMP 49 host slot.
-Next: the NCP daemon and socket layer on the V6 side, then telnet over NCP.</p>
+<p class="status"><strong>Current state (28 Dec 2026):</strong> Unix V6 with the NOSC/Illinois NCP is
+talking over ARPANET (1822) through the arpanet-zoo H316 IMP 49 to a linux-ncp peer: the NCP
+daemon drives the emulated ACC LH-DH/11, the V6 telnet client reaches the linux host, and the V6
+telnet server (svrtel) serves a full login shell from the other side.
+Code and tools: <a href="https://github.com/obsolescence/ncp-unix-v6">github.com/obsolescence/ncp-unix-v6</a> (private).</p>
 
 <h2>1. Sources <span class="date">28 Dec 2026</span></h2>
 <p>Cloned <code>github.com/pdp11/network-unix-v6</code> (Lars Brinkhoff; “Files from Clem Cole”, Apr 2026).
@@ -320,7 +319,15 @@ bin dev etc hpunix lib mnt rkunix rlnew rlunix rlunix40 rpunix tmp unix usr
 <p>Both directions over NCP now work: V6 telnet client to the linux host, and the linux
 <code>ncp-telnet -c 113</code> client logging into the V6 server.</p>
 
-<h2>15. Next steps</h2>
+<h2>15. Code on GitHub <span class="date">28 Dec 2026</span></h2>
+<p>The work is now tracked in a private repository:
+<a href="https://github.com/obsolescence/ncp-unix-v6">github.com/obsolescence/ncp-unix-v6</a>.
+It holds this development log, the README, the patched NOSC/Illinois V6 source tree, the kernel
+config, the host-side tools (dumpfs, fsedit, rebuild_free, build_fresh, v6sim), the simh patch
+for the ACC LH-DH/11 and the IMP-49 config. Disk images and the large upstream clones stay
+local (the README says why). Development from here on is committed there as it happens.</p>
+
+<h2>16. Next steps</h2>
 <ol>
 <li>Test the other NCP user programs (ftp, etc.) and the daemon's remaining servers.</li>
 <li>Clean the disk’s last icheck discrepancy; write the quick-start doc; fold the simh
