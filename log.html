@@ -28,9 +28,11 @@ simulated PDP-11, and get it talking to an IMP. <strong>Not TCP</strong> — the
 Work directory: <code>~/Documents/x5/pidp11/v6ncp/</code>.</p>
 
 <p class="status"><strong>Current state (28 Dec 2026):</strong> Unix V6 with the NOSC/Illinois NCP is
-talking over ARPANET (1822) through the arpanet-zoo H316 IMP 49 to a linux-ncp peer: the NCP
-daemon drives the emulated ACC LH-DH/11, the V6 telnet client reaches the linux host, and the V6
-telnet server (svrtel) serves a full login shell from the other side.
+on the arpanet-zoo: ILLINOIS (host 12) and HARVARD (host 137) run on the new v6 cage, the NCP
+daemon drives the emulated ACC LH-DH/11, and V6 talks to a linux-ncp peer (telnet client and
+svrtel server), to the other V6 host (telnet and FTP both ways), and to BBN-TENEX (its User
+Telnet and User FTP). The pad error that stopped large transfers was found and fixed in the
+simh IMP device (§23).
 Code and tools: <a href="https://github.com/obsolescence/ncp-unix-v6">github.com/obsolescence/ncp-unix-v6</a> (private).</p>
 
 <h2>1. Sources <span class="date">28 Dec 2026</span></h2>
@@ -622,15 +624,93 @@ installed in run/ext/pdp11-imp/pdp11, both V6 hosts rebooted.</p>
 <p>Verified: V6↔V6 put /tmp/big → /BIG4.TXT = 435 bytes (the whole file, no pad error);
 TENEX SEND DIRL2.TXT → /DIRLST3.TXT = 910 bytes, "File transfer completed ok".</p>
 
-<h2>24. Next steps</h2>
+<h2>24. The bug written up for the zoo <span class="date">28 Dec 2026</span></h2>
+
+<p>The pad-error bug and its fix were written up for the zoo's issue list:
+<code>arpanet2/zoo-issues-20261224/7-imp-bug-with-unix-v6.txt</code> — the bug, the debug
+trail (the <code>udp_receive</code> count/flags lines), the patch, and the survey: only the
+v6 cage runs <code>pdp11_imp.c</code>; the other host-side IMP implementations all reassemble
+several datagrams per message — <code>ka10-simh</code>'s <code>kx10_imp.c</code> (ITS, TENEX,
+SRI-AI, WAITS) and <code>kl10_an.c</code> (TOPS-20AN), <code>linux-ncp</code>'s
+<code>imp.c</code> (LINUX, Multics front end) and <code>pdp11_ii.c</code> (ELF's II device) —
+so no other system is touched, and none of them ever showed the bug. The zoo's own H316
+comment makes the same point: the once-a-second flag-only FINAL repeat “ends the message
+early at the host (linux-ncp's imp.c, the KA10's MIT interface)” — those hosts have always
+been getting several datagrams per message.</p>
+
+<p>The disk dumps confirm the sizes quoted: /BIG.TXT 61 B and /DIRLST.TXT 64 B before;
+/BIG4.TXT 435 B and /DIRLST3.TXT 910 B after the fix.</p>
+
+<hr>
+
+<h2>25. The 14 code patches, at a glance</h2>
+
+<p>14 patches, on the pdp11-imp simulator, the V6 kernel <code>rlnew</code>, and six V6 user
+programs.</p>
+
+<h3>pdp11-imp — simh PDP-11 with the LH-DH/11 IMP device (4)</h3>
 <ol>
-<li>Once the zoo is up: linux ncp-ftp against TENEX and ITS FTP servers, to confirm the client
+<li>the port: new <code>PDP11/pdp11_imp.c</code> (jdbruner's device, ~1150 lines) + the
+“64 interrupts per BR” backport across 15 files (<code>work/open-simh-imp-port.patch</code>:
+pdp11_defs.h, pdp11_io_lib.c, pdp11_cpu.c, pdp11_io.c, eight drivers' IREQ declarations,
+pdp11_sys.c, makefile).</li>
+<li><code>imp_swab()</code> — the LH-DH/11 byte swap of the message words.</li>
+<li><code>imp_udp_poll()</code> — read the IMP ready line from the input-CSR read (INR), so
+<code>imp_init</code> does not sleep forever.</li>
+<li>the multi-datagram fix — take every datagram, PFLG_FINAL only sets is_last
+(<code>imp_udp_receive</code> + <code>imp_udp_poll</code>).</li>
+</ol>
+
+<h3>V6 kernel, <code>rlnew</code> (4)</h3>
+<ol start="5">
+<li><code>rl.c</code>: standard V6 rl.c + the RL02 cylinder mask widened
+(<code>rlmp &amp; 0177700</code>).</li>
+<li><code>impio.c</code>: clear <code>impobuf.b_flags</code> before each impstrat (the
+257-NOP storm).</li>
+<li>pty support: <code>ptyc</code> in the configuration, cdevsw 6=ptcopen / 7=ptsopen,
+nchrdev 8 — so svrtel can have a pty.</li>
+<li><code>h/param.h</code>: NBUF 8 → 6 — keep <code>_end</code> below 0140000 (the u-block
+boundary).<br><small>(+ the temporary “IMP:ldr” debug-printf build of impio.c, for the
+pad-error hunt)</small></li>
+</ol>
+
+<h3>V6 user programs (6)</h3>
+<ol start="9">
+<li><code>/usr/bin/telnet</code> + usrtelnetin: telnet.c include paths, the lowercase names in
+h/net/telnet.h, forward declarations.</li>
+<li><code>/usr/net/etc/svrtel</code>: wrote the missing <code>hnumcvt.c</code> (hnumcnv).</li>
+<li><code>/usr/bin/ftp</code> (userftp.c): the setsignals() fix (+ <code>ldiv</code> from
+ilongops.s + csv.s).</li>
+<li><code>/usr/net/etc/srvrftp</code>: reconstructed the corrupted <code>byte()</code>.</li>
+<li><code>ftpsvr</code> (srvrdaemon.c): the <code>dup(2)</code> line — the fd-0 trap.</li>
+<li><code>/bin/dir</code>: new 10-line wrapper, on both hosts.</li>
+</ol>
+
+<p><small>Not counted: repairs of the five damaged distribution sources (sys4.c, impio.c tail,
+dv.c, crash.c, telnet.c from the .org copy — text reconstruction); programs built from
+untouched sources (cc, sh); data/config edits (hnames, /dev/net nodes, /etc/passwd entries,
+network.json, cages/v6/cage.py).</small></p>
+
+<hr>
+
+<h2>26. Next steps</h2>
+<ol>
+<li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third of the three V6 hosts wanted
+(Illinois 12, Harvard 137, UCSB 67): add IMP 3 to the single profile with its lines, a v6
+cage node UCSB as host 1 of IMP 3, a copy of the working disk with its /usr/net/hnames and
+/dev/net nodes, then V6↔V6 telnet and FTP against ILLINOIS and HARVARD.</li>
+<li>Fold the pdp11-imp build into the zoo proper: work/simh/open-simh-imp-full.diff (IMP
+device, the 64-interrupt change, imp_swab, the poll and the fragment fix) as a patches/
+patch; send the fragment fix upstream (jdbruner's ncp branch) as well.</li>
+<li>Clean up the disks: the icheck duplicate (inode 1036), the test debris (/BIG*.TXT,
+/DIRLST*.TXT, /tmp/dd), and rebuild HARVARD without the “IMP:ldr” debug printfs.</li>
+<li>Test the other NCP user programs (mail, etc.) and the daemon's remaining servers; try
+V6 telnet to the other zoo hosts (TOPS-20AN, ITS, WAITS).</li>
+<li>linux ncp-ftp against TENEX and ITS FTP servers, to confirm the RFC-following client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
-<li>If V6↔linux FTP is wanted later, a small zoo-side addition to linux-ncp.patch: the V6
-socket arithmetic and a 151 as a final reply for NLST.</li>
-<li>Test the other NCP user programs (mail, etc.) and the daemon's remaining servers.</li>
-<li>Clean the disk’s last icheck discrepancy; write the quick-start doc; fold the simh
-patch (poll + byte swap + IMP device) into the zoo proper when the time comes.</li>
+<li>Write the quick-start doc and the zoo cage page; publish this log.</li>
+<li>Left as authentic, not bugs: the V6↔linux-ncp FTP socket arithmetic and the 151
+NLST ending (RFC 165/542 vs the Illinois numbering, §17).</li>
 </ol>
 
 <p><small>Log started 28 December 2026. Tools and logs: <code>~/Documents/x5/pidp11/v6ncp/work/</code>
