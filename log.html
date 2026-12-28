@@ -848,7 +848,31 @@ new telnet says “ Host is Unavailable ”, tn says “Can’t connect to host�
 have Linux and TENEX → SU-AI telnet working, so this is for later: the V6 open or WAITS’s
 LISTNR.</p>
 
-<h2>31. Next steps</h2>
+<h2>31. Disk cleanup <span class="date">28 Dec 2026</span></h2>
+
+<p>All the test debris went: /BIG*.TXT, /DIRLST*.TXT, UP.TXT, PASSC.TXT, oscar.txt,
+ftp-demo, core, pw*.copy, tt.c, /tmp/dd and the /tmp probes (t*.c, p*.c, b1.c, tm.c, su.c,
+r.c, xx, yy) and the compiler temp files. /tmp/svrtel.c stays (the old-telnet server
+source).</p>
+
+<p>The icheck duplicate was block 11553, claimed by inode 1036 = /bin/sh.yale (mode
+110555 — rm refused it until a chmod). Deleted on both hosts. Plain icheck also said
+“62 dups in free, missing 6720” on HARVARD (“1 dups in free, missing 1633” on
+ILLINOIS) — the free list had gone bad from all the fsedit edits; <code>icheck -s</code>
+rebuilt it. Then dcheck showed three nlink-0 orphans (inodes 218, 1025, 1044 — 5888,
+8676, 5888 bytes) on both disks; zeroed them offline. Now: <code>icheck -s</code> prints
+nothing, plain icheck has no dup line, dcheck is silent.</p>
+
+<p>HARVARD’s kernel: the three “IMP:ldr” debug printf lines are out of
+ncpk/drivers/impio.c; rebuilt with <code>sh compile wkacc</code> (in /usr/sys) and
+<code>sh loadit /usr/sys wkacc</code> → wkacc/unix, 36558 text + 1812 data + 10136 bss
+(136572 B), copied to /rlnew (43738 B). Rebooted: daemon up, telnet ILLINOIS → HARVARD
+“Connection open”.</p>
+
+<p>Fresh snapshot: backups/v6ncp-zoo-harvard-20261228-clean.dsk and
+…-illinois-…-clean.dsk (work/zoo-disks-20261228.sha256).</p>
+
+<h2>32. Next steps</h2>
 <ol>
 <li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third V6 host wanted, but later,
 once the disk images are final: a v6 cage node UCSB meant for other profiles (it does not
@@ -857,8 +881,6 @@ V6↔V6 telnet and FTP against ILLINOIS and HARVARD.</li>
 <li>Fold the pdp11-imp build into the zoo proper: work/simh/open-simh-imp-full.diff (IMP
 device, the 64-interrupt change, imp_swab, the poll and the fragment fix) as a patches/
 patch; send the fragment fix upstream (jdbruner's ncp branch) as well.</li>
-<li>Clean up the disks: the icheck duplicate (inode 1036), the test debris (/BIG*.TXT,
-/DIRLST*.TXT, /tmp/dd), and rebuild HARVARD without the “IMP:ldr” debug printfs.</li>
 <li>netpr and host (NALCON) left out by choice. V6 telnet and tn to ITS work, getdate sets
 the clock from MIT-AI (§30); SU-AI (WAITS) refuses the V6 opens, TOPS-20AN still to try.</li>
 <li>linux ncp-ftp against TENEX and ITS FTP servers, to confirm the RFC-following client
