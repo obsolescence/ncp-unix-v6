@@ -872,15 +872,32 @@ ncpk/drivers/impio.c; rebuilt with <code>sh compile wkacc</code> (in /usr/sys) a
 <p>Fresh snapshot: backups/v6ncp-zoo-harvard-20261228-clean.dsk and
 …-illinois-…-clean.dsk (work/zoo-disks-20261228.sha256).</p>
 
-<h2>32. Next steps</h2>
+<h2>32. Zoo integration <span class="date">28 Dec 2026</span></h2>
+
+<p><code>patches/pdp11-imp.patch</code> (new): the delta from the zoo’s own open-simh
+(ref 87eb7d5e with pdp11-ii.patch) to pdp11-imp — the ACC LH-DH/11 device
+(PDP11/pdp11_imp.c), the 64-interrupt change (int_req as t_int_reqs), imp_swab and the
+fragment fix; it applies cleanly to run/ext/open-simh. cages/v6/README.md now has the
+build recipe: git apply the patch, make pdp11 TESTS=0, copy BIN/pdp11 to
+run/ext/pdp11-imp/.</p>
+
+<p>cages/v6/cage.py starts /usr/net/etc/srvrtelnet too (the old telnet server, socket 1):
+rebooted HARVARD — the console says “Old Telnet server: Awaiting connection”, and tn
+HARVARD 1 from ILLINOIS answers “Open / login:”. README updated.</p>
+
+<p>Stale host tables: brought SRI-AI and UTAH-20 up and loaded the new tables (arpa hosts
+sri-ai: &lt;SYSTEM&gt;HOST-NAME/DESCRIPTOR-FILE.TXT, 56 s; arpa hosts utah-20:
+&lt;SYSTEM&gt;HSTNAM.TXT, 23 lines). arpa hosts --all-stale now says no TENEX of ours is
+stale; ELF still needs its install (arpa install elf).</p>
+
+<h2>33. Next steps</h2>
 <ol>
 <li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third V6 host wanted, but later,
 once the disk images are final: a v6 cage node UCSB meant for other profiles (it does not
 belong in the single profile), with its disk, /usr/net/hnames and /dev/net nodes, then
 V6↔V6 telnet and FTP against ILLINOIS and HARVARD.</li>
-<li>Fold the pdp11-imp build into the zoo proper: work/simh/open-simh-imp-full.diff (IMP
-device, the 64-interrupt change, imp_swab, the poll and the fragment fix) as a patches/
-patch; send the fragment fix upstream (jdbruner's ncp branch) as well.</li>
+<li>Send the fragment fix upstream (jdbruner's ncp branch) — the patch is in the zoo now
+(§32).</li>
 <li>netpr and host (NALCON) left out by choice. V6 telnet and tn to ITS work, getdate sets
 the clock from MIT-AI (§30); SU-AI (WAITS) refuses the V6 opens, TOPS-20AN still to try.</li>
 <li>linux ncp-ftp against TENEX and ITS FTP servers, to confirm the RFC-following client
