@@ -695,10 +695,10 @@ network.json, cages/v6/cage.py).</small></p>
 
 <h2>26. Next steps</h2>
 <ol>
-<li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third of the three V6 hosts wanted
-(Illinois 12, Harvard 137, UCSB 67): add IMP 3 to the single profile with its lines, a v6
-cage node UCSB as host 1 of IMP 3, a copy of the working disk with its /usr/net/hnames and
-/dev/net nodes, then V6↔V6 telnet and FTP against ILLINOIS and HARVARD.</li>
+<li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third V6 host wanted, but later,
+once the disk images are final: a v6 cage node UCSB meant for other profiles (it does not
+belong in the single profile), with its disk, /usr/net/hnames and /dev/net nodes, then
+V6↔V6 telnet and FTP against ILLINOIS and HARVARD.</li>
 <li>Fold the pdp11-imp build into the zoo proper: work/simh/open-simh-imp-full.diff (IMP
 device, the 64-interrupt change, imp_swab, the poll and the fragment fix) as a patches/
 patch; send the fragment fix upstream (jdbruner's ncp branch) as well.</li>
