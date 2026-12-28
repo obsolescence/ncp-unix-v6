@@ -47,12 +47,15 @@ Module History:
 	originally written by someone at University of Illinois.
 	Later modified by greep at Rand-Unix.
 */
-#include "net_open.h"
+#include "../../h/net_open.h"
 /*** #include "net_hostname.h" ***/
 #define tel_iac 255
 #define SIGINR 15
 
 struct openparams openparams;
+extern user(), pass(), accept(), mail(), datamail(), abort(), bye(), ftpstat(), help();
+extern retrieve(), store(), append(), delete(), renme_from(), renme_to();
+extern list(), nlst(), typecomm(), modecomm(), structure(), byte(), cwd();
 
 struct comarr		/* format of the command table */
 {
@@ -2028,11 +2031,15 @@ byte()
 	num = 0;	/* a little initialization */
 	while( *p )	/* convert the number to binary */
 		num = num * 10 + (*p++ - '0');
-	if(∑∫6üô>>∑∫6ûêÖÑ∑2:π28∂<ëòê$6∂≤≥06±<∫2êπ4Ω2π≤∏∫≤9∫22.9.7êîÖÑ2∂π2ÖÑ∑∫6π28∂<∑∫6êêúêß™¶ß™&êîÖ>Ö∑∞∂2ÖÑ∂7≤≤±∑∂6≥:∑1∫¥77Ö¥072∂2:¥2ê¶'¢"ê±∑∂∂072Ö0∂≥7π4:¥6ÖÑπ2::¥2ê∂7≤2ª0π¥01∂2ê∞±±79≤4∑3∫7:¥2∏0π∞6ÖÑ43ê4∫9 not stream or text then 
-		say unknown mode
+	if( num <= 0 || num >= 256 )
+		numreply( NUM506 );
+	else if( num != 8 )
+		numreply( NUM504 );
 	else
-		say mode ok
+		numreply( NUM200 );
+}
 
+/*
 parameters:
 	global param in arg
 

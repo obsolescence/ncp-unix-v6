@@ -1,8 +1,8 @@
 #               /* Server FTP daemon */
 
-#include "net_open.h"
+#include "../../h/net_open.h"
 #define SIGINR 15
-#include "spawn.c"
+#include "../spawn.c"
 
 /*name:
 	srvrdaemon
@@ -81,6 +81,8 @@ char **argv;
 {
 	register netfid;
 
+dup(2);		/* background job starts with fd 0 closed: fill it so
+		   that netfid is never 0 (the child closes fd 0) */
 signal(SIGINR,1);               /* ignore INS interrupts */
 while( 1 )
 {

@@ -31,6 +31,11 @@ bdevsw rl + cdevsw dh, ncp (5), pty controller (6), pty slave (7), `nchrdev 8`;
 - /usr/net/etc/smalldaemon (954 B), Largedaemon (17648 B) — prebuilt from nosc-files/ncpd
 - /usr/net/etc/svrtel (7202 B) — built from ncpp/tel-s/svrtel.c + hnumcvt.c
 - /usr/bin/telnet (9156 B), /usr/bin/usrtelnetin (3044 B), mode 1755
+- /usr/bin/ftp (8546 B) — userftp.c; linked with s3/ilongops.o + s3/csv.o
+- /usr/net/etc/srvrftp (11450 B), /usr/net/etc/ftpsvr (1620 B) — ftp server
+- /bin/dir — copy of /bin/ls (srvrftp execs /bin/dir for NLST/LIST)
+- /etc/passwd: leading line `ftp:5onVm5n0:0:3::/:` (crypt("foo") = 5onVm5n0)
+- /usr/sys/s3/ilongops.o, csv.o — assembled long-ops for linking (ldiv etc.)
 - /usr/net/hnames: `V6 113` / `LINUX 177` / `TENEX 241`
 - /etc/ttys: stock lines plus `1A-` (getty on /dev/ttyA for svrtel)
 - /etc/host_status (512 B) — created by the daemon

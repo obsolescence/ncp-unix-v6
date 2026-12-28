@@ -1404,18 +1404,18 @@ char *str2;
 
 setsignals()
 {
-	extern int (*sayerr)();
-	extern int (*statistics)();
+	extern sayerr();
+	extern statistics();
 
-	signal(4,&sayerr);
-	signal(5,&sayerr);
-	signal(6,&sayerr);
-	signal(7,&sayerr);
-	signal(8,&sayerr);
-	signal(10,&sayerr);
-	signal(11,&sayerr);
-	signal(12,&sayerr);
-	signal(13,&sayerr);
+	signal(4,sayerr);
+	signal(5,sayerr);
+	signal(6,sayerr);
+	signal(7,sayerr);
+	signal(8,sayerr);
+	signal(10,sayerr);
+	signal(11,sayerr);
+	signal(12,sayerr);
+	signal(13,sayerr);
 }
 
 sayerr()

@@ -327,9 +327,56 @@ config, the host-side tools (dumpfs, fsedit, rebuild_free, build_fresh, v6sim), 
 for the ACC LH-DH/11 and the IMP-49 config. Disk images and the large upstream clones stay
 local (the README says why). Development from here on is committed there as it happens.</p>
 
-<h2>16. Next steps</h2>
+<h2>16. FTP: the server, and the fd 0 trap <span class="date">28 Dec 2026</span></h2>
+<p>Next NCP user program: ftp. Built the user side (<code>ncpp/ftp-u/userftp.c</code> →
+<code>/usr/bin/ftp</code>) and the server side (<code>ncpp/ftp-s/srvrftp.c</code> +
+<code>srvrdaemon.c</code> → <code>/usr/net/etc/srvrftp</code>, <code>ftpsvr</code>). Two fixes
+were needed to compile the old sources: userftp.c’s <code>setsignals()</code> declared
+<code>extern int (*sayerr)()</code> and then defined <code>sayerr()</code> as a function
+(“redeclared”; plain <code>extern sayerr();</code> works), and the link needs the long ops
+(<code>s3/ilongops.s</code> + <code>csv.s</code>, assembled → <code>ldiv</code>). The tape copy of
+srvrftp.c had one corrupted line (281 garbage bytes in <code>byte()</code>); reconstructed it
+from its own comment block. srvrftp also wants <code>/bin/dir</code> — copied from
+<code>/bin/ls</code> — and an /etc/passwd line with a password (<code>ftp</code>/<code>foo</code>;
+V6’s <code>crypt()</code> gives <code>5onVm5n0</code>).</p>
+
+<p>First live run: the linux <code>ncp-ftp 113</code> connects, the V6 server greets
+<code>300 NOSC-SDL Unix Server FTP -- Hello!</code>, reads USER and PASS… and then V6 hangs up:
+the server’s read returns EBADF right after the greeting. A kernel printf in
+<code>netclose()</code> showed the counts 4 → 3 → [greeting] → 2, with the new process closing at
+<code>f_count == 3</code>: netclose’s “second to last guy out” branch, which clears
+<code>n_open</code> (EOF) and wakes the reader. Reading the daemon’s own code: it is started as a
+background job from the V6 shell, <b>which starts it with fd 0 closed</b> — so
+<code>open("/dev/net/anyhost")</code> returns fd <b>0</b>, and the spawning child’s very first
+<code>close(0)</code> closes the network file itself. Netclose then thinks another process still
+holds the file, EOFs the read side, and the server dies.</p>
+
+<p>Fix: one line at the top of srvrdaemon — <code>dup(2)</code>, so that fd 0 exists and the net
+fd is never 0. With that the dialogue runs:</p>
+
+<pre>
+> USER ftp
+&lt; 330 Enter PASS Command
+&gt; PASS ....
+&lt; 230 User Logged in
+&gt; NLST
+&lt; 151-Listing starting, duck!
+&lt; bin
+&lt; dev
+&lt; etc
+&lt; ...
+&lt; 151 Listing ended (that's all, folks)
+</pre>
+
+<p>NLST sends the listing down the control connection (it execs /bin/dir with its stdout on the
+socket). LIST and RETR/STOR want a separate data connection: the server sends its SOCK line and
+opens a relative socket — the linux client waits on its simplex data socket but no RTS ever
+arrives from V6. That is the next thing to chase.</p>
+
+<h2>17. Next steps</h2>
 <ol>
-<li>Test the other NCP user programs (ftp, etc.) and the daemon's remaining servers.</li>
+<li>FTP data connections (LIST/RETR/STOR): the relative open in the V6 daemon — why no RTS.</li>
+<li>Test the other NCP user programs (mail, etc.) and the daemon's remaining servers.</li>
 <li>Clean the disk’s last icheck discrepancy; write the quick-start doc; fold the simh
 patch (poll + byte swap + IMP device) into the zoo proper when the time comes.</li>
 </ol>
