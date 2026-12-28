@@ -793,6 +793,11 @@ dataconnection( offset )
 	/* try and open network data connection */
 	if( (netfid = open( "/dev/net/anyhost",&openparam )) < 0 )
 	{
+		{ extern errno; int e; char dg[3];
+		  e = errno;
+		  dg[0] = '0' + e/10; dg[1] = '0' + e%10; dg[2] = '\n';
+		  write(2, "E=", 2); write(2, dg, 3);
+		}
 		netreply( "454 Can't Establish Data Connection.\r\n" );
 		exit( 1 );
 	}
@@ -1869,13 +1874,17 @@ list()
 	register pid;
 	int      waitwrd;
 
+	write(2, "L: enter\n", 9);
 	if( (pid = fork()) == 0 )
 	{
 		/* send sock command */
+		write(2, "L: child\n", 9);
 		sendsock( U5 );
 
 		/* open the data connection */
+		write(2, "L: sock sent\n", 13);
 		netdata = dataconnection( U5 );
+		write(2, "L: data conn\n", 13);
 
 		/* say transfer started ok */
 		netreply( "250 List started ok\r\n");
@@ -1892,7 +1901,10 @@ list()
 		exit( -1 );
 	}
 	else
-	{       while( pid != wait( &waitwrd ) );
+	{       if( pid < 0 ) write(2, "L: fork failed\n", 15);
+		write(2, "L: parent\n", 10);
+		while( pid != wait( &waitwrd ));
+		write(2, "L: wait done\n", 13);
 		/* say transfer completed ok */
 		if ( ( waitwrd>>8 ) != -1 )
 			netreply( "252 List completed\r\n");

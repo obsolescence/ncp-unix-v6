@@ -369,13 +369,70 @@ fd is never 0. With that the dialogue runs:</p>
 </pre>
 
 <p>NLST sends the listing down the control connection (it execs /bin/dir with its stdout on the
-socket). LIST and RETR/STOR want a separate data connection: the server sends its SOCK line and
-opens a relative socket — the linux client waits on its simplex data socket but no RTS ever
-arrives from V6. That is the next thing to chase.</p>
+socket). LIST and RETR/STOR want a separate data connection — and that is a story of its own.</p>
 
-<h2>17. Next steps</h2>
+<h2>17. FTP data connections: an authentic incompatibility <span class="date">28 Dec 2026</span></h2>
+
+<p>Instrumenting srvrftp’s list() showed the whole LIST path alive: the command arrives, the
+fork works, “255 SOCK 1029” goes out, and then dataconnection()’s relative open fails with errno
+49 (EDAEIO). The linux ncpd log explains why:</p>
+
+<pre>
+NCP: Received STR sockets 1029:828 size 8 from 161.
+NCP: Refusing RFC to socket 828.
+NCP: send to 161, type 3/CLS.
+</pre>
+
+<p>— while the linux client is listening for its data connection on socket 830
+(<code>Application simplex socket 830:0 on host 161</code>). The STR went to 828: refused, CLS,
+the daemon marks the open failed, srvrftp says “454 Can’t Establish Data Connection”.</p>
+
+<p>The two numbers come from two different conventions. The linux client (apps/ftp.c,
+<code>user_socket = rl - 2</code>, data socket <code>user_socket + 4</code>) gets rl = 828, so
+U = 826 and its data socket is U+4 = 830. The V6 daemon computes the peer’s data socket as
+(peer control socket &amp; ~7) + 4 = 824 + 4 = 828 — it treats the peer’s control-connection
+socket as “U” itself.</p>
+
+<p>Which one is the old standard? The RFCs say the linux side. RFC 542 (Aug 1973), the DATA
+SOCKET command: <i>“The default data sockets are (U+4) and (U+5) where U is the socket number
+used in the TELNET ICP and the TELNET connections are on sockets (U+2) and (U+3). The server has
+fixed data sockets (S+2) and (S+3) as well.”</i> Same in RFC 354 (1972). And RFC 165 (the
+Initial Connection Protocol): the user initiates from its receive socket U; the established
+connection then uses U+2/U+3. The V6 daemon does something else: asn_sktn() hands out a block of
+eight sockets and the block base <i>is</i> the ICP socket and the control-connection socket
+(kr_ouicp: <code>s_lskt = asn_sktn()</code>; the connection lives at base, base+1). Its “U” is
+therefore two less than the RFC’s U. It is self-consistent with its own client
+(userftp.c asks for “relative 4 off local base”), and only an RFC-165-conforming peer sees the
+difference.</p>
+
+<p>One more RFC point, for the earlier “ls goes silent” mystery: RFC 542 makes 1xx codes
+“informative replies to status inquiries” and only 2xx a “positive acknowledgment of previous
+command”; 151 is “directory listing reply”, and the command/reply table gives 250 as the final
+reply for LIST and NLST. RFC 542 also sends NLST’s names over the data connection. V6’s nlst()
+(a “greep” addition) puts the names on the control connection wrapped in 151 lines and never
+sends a 2xx — so an RFC-following client is still waiting for the completion when the listing
+is over.</p>
+
+<p>And where did the linux client come from? Not from upstream linux-ncp (its README knows
+telnet and finger, not FTP). It is the zoo’s patch <code>patches/linux-ncp.patch</code>:
+“ncp-ftp: user FTP of RFC 354/542 (old reply codes, server-opened data connections U+4/U+5,
+TYPE/BYTE, MAIL)”, “tested against BBN TENEX 1.34 and SRI-AIC TENEX 1.33 (FTPSRV 1.43, NETSER,
+SNDMSG)”. So it was written to the RFCs and tested against TENEX’s FTP server — not against V6.</p>
+
+<p>Conclusion: the FTP dialogue through NLST works; the data connection and the NLST ending fail
+because of an authentic divergence between the 1976 Illinois socket numbering and RFC 165/354/542
+(TENEX and the linux client follow the RFC). Not a bug in our kernel or daemon. A V6↔V6 test bed
+(and, once the zoo is up, the linux client against TENEX and ITS FTP servers) separates the two
+sides cleanly.</p>
+
+<h2>18. Next steps</h2>
 <ol>
-<li>FTP data connections (LIST/RETR/STOR): the relative open in the V6 daemon — why no RTS.</li>
+<li>Two V6 hosts on the arpanet-zoo (Illinois host 12 on IMP 12, Harvard host 137 on IMP 9) —
+the V6↔V6 test bed: V6 userftp against V6 srvrftp, LIST/RETR/STOR included.</li>
+<li>Once the zoo is up: linux ncp-ftp against TENEX and ITS FTP servers, to confirm the client
+side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
+<li>If V6↔linux FTP is wanted later, a small zoo-side addition to linux-ncp.patch: the V6
+socket arithmetic and a 151 as a final reply for NLST.</li>
 <li>Test the other NCP user programs (mail, etc.) and the daemon's remaining servers.</li>
 <li>Clean the disk’s last icheck discrepancy; write the quick-start doc; fold the simh
 patch (poll + byte swap + IMP device) into the zoo proper when the time comes.</li>
