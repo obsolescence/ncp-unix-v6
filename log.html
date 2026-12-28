@@ -507,7 +507,37 @@ through fine (HARVARD’s console logs <code>New Telnet server: connection on tt
 and the same NCP IMP link all agree — as long as the socket is 023 in the old octal
 numbering.</p>
 
-<h2>20. Next steps</h2>
+<h2>20. FTP from TENEX to HARV-11 <span class="date">28 Dec 2026</span></h2>
+
+<p>The other direction from BBN-TENEX: its User FTP 1.22.0 (cusps/ftp.mac) against the V6
+srvrftp. The socket numbers line up with no changes — TENEX's FTP ICP socket is
+<code>FTPICS,3</code> (octal 3) and the V6 server listens on socket 3
+(<code>o_fskt[1] = 3</code> in userftp.c, "satisfied on socket 3" in srvrftp.c). At the
+<code>@</code> prompt: <code>FTP</code>, then <code>CONNECT 211</code> →
+<code>Connection opened. Assuming 8-bit connections.</code> →
+<code>&lt; NOSC-SDL Unix Server FTP -- Hello!</code></p>
+
+<p>Two case traps, both because TENEX's terminal raises lower case to upper case on input:</p>
+<ol>
+<li><code>LOGIN ftp foo</code> sends USER FTP / PASS FOO. The V6 passwd lookup is
+case-sensitive: "431 I don't know you" until the disk's /etc/passwd got an <code>FTP</code>
+entry whose hash is crypt("FOO") = zCBtgzBD (computed with the V6 crypt on a scratch copy
+of the disk; crypt("foo") = 5onVm5n0 stays for the lowercase ftp user used V6↔V6).</li>
+<li>GET /etc/passwd cannot work: the name arrives as /ETC/PASSWD, and V6 file names are
+lowercase. ^V quoting (FTP's help: "Use ^V to quote characters in LOGIN") did not defeat
+it. So make an upper-case named file: <code>cat /etc/passwd &gt; PASSC.TXT</code> on
+HARVARD; <code>GET PASSC.TXT</code> → <code>(to local file) PASS2.TXT [New file]</code> →
+"File transfer completed ok", 114 bytes, 760 baud → TYPE PASS2.TXT on TENEX shows the
+passwd. SEND also works: <code>SEND PASS2.TXT [Confirm]</code> → to remote-file UP.TXT →
+completed ok, 115 bytes → cat UP.TXT on HARVARD shows it.</li>
+</ol>
+
+<p>DIRECTORY runs ("List started ok / List completed") but the file it stores is just
+"*.* not found" — the same V6 list wrinkle as in §18. (One console line during the FTP
+minutes: <code>ir_rfnm: unmatched rfnm: 5 361 4 0</code> — the daemon's RFNM bookkeeping
+not matching; transfers unaffected.)</p>
+
+<h2>21. Next steps</h2>
 <ol>
 <li>Once the zoo is up: linux ncp-ftp against TENEX and ITS FTP servers, to confirm the client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
