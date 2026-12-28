@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unix V6 on the ARPANET — the road to success</title>
+<style>
+  body { font-family: Georgia, serif; max-width: 46em; margin: 2em auto; padding: 0 1em; line-height: 1.5; color: #222; }
+  h1 { font-size: 1.6em; }
+  h2 { font-size: 1.15em; margin-top: 2em; border-bottom: 1px solid #ccc; }
+  .date { float: right; font-size: 0.85em; color: #777; font-weight: normal; }
+  code, pre { font-family: Menlo, Consolas, monospace; font-size: 0.9em; }
+  pre { background: #f5f5f2; padding: 0.6em 0.8em; overflow-x: auto; }
+  .note { background: #f5f5f2; border-left: 3px solid #999; padding: 0.4em 0.8em; }
+  .status { background: #eef4ea; border: 1px solid #9ab; padding: 0.6em 0.9em; }
+  ul { padding-left: 1.3em; }
+  li { margin-bottom: 0.25em; }
+</style>
+</head>
+<body>
+
+<h1>Unix V6 on the ARPANET<br><small>the road to success — a development log</small></h1>
+
+<p class="note"><strong>Project:</strong> run Unix V6 with its original NCP (ARPANET 1822) networking on a
+simulated PDP-11, and get it talking to an IMP. <strong>Not TCP</strong> — the plan is the
+1978-era Illinois/NOSC “Network Unix” NCP stack, the LH-DH/11 host interface
+(the ACC device) in simh, and the arpanet-zoo simulated IMP.
+Work directory: <code>~/Documents/x5/pidp11/v6ncp/</code>.</p>
+
+<p class="status"><strong>Current state (28 Dec 2026):</strong> the reconstructed NOSC/Illinois
+<em>network Unix</em> kernel compiles, links, and boots to the login prompt
+(<code>rlnew</code> on the disk image; 35,932 text / 1,792 data / 11,088 bss).
+The ACC LH-DH/11 IMP interface is now emulated in the zoo’s simh (all device
+tests pass) and has been attached to a running H316 IMP 49 host slot.
+Next: the NCP daemon and socket layer on the V6 side, then telnet over NCP.</p>
+
+<h2>1. Sources <span class="date">28 Dec 2026</span></h2>
+<p>Cloned <code>github.com/pdp11/network-unix-v6</code> (Lars Brinkhoff; “Files from Clem Cole”, Apr 2026).
+It holds three piles:</p>
+<ul>
+<li><code>nosc-files</code> — the Illinois/NOSC “Network Unix” Unix V6 source: NCP kernel driver,
+NCP daemon (<code>ncpk</code>, <code>ncpd</code>), NCP telnet client and server (<code>ncpp</code>),
+NCP-aware kernel sources (<code>ken</code>), toolchains and a compiled sample kernel.</li>
+<li><code>jnc_bbn-files</code> — BBN’s V6 with a TCP stack (reference only, out of scope).</li>
+<li><code>tape1-files</code> — 4.1BSD (irrelevant).</li>
+</ul>
+<p>Read the documentation: the 1978 Kelley/Balocca/Kravitz “Network Unix” paper, the Illinois NCP manual,
+and the scanned CSC IMP11-A manual. The <code>nosc</code> tree is the same material as TUHS’s SRI-NOSC.</p>
+<p>Leads: John Bruner’s late-2026 mail threads “Reviving NCP on unix v6” (he had got V6 running from
+reconstructed sources, chose the ACC LH-DH/11 interface, and published a simh branch with a
+<code>pdp11_imp.c</code> LH-DH/11 device), and Lars Brinkhoff’s ka10 <code>h316_udp.c</code> UDP link code.</p>
+
+<h2>2. The damaged source files <span class="date">28 Dec 2026</span></h2>
+<p>Several files in the distribution are partly or wholly zeroed (same in the TUHS copy):</p>
+<ul>
+<li><code>ken/sys4.c</code> — all NUL (22 system calls lost)</li>
+<li><code>ncpk/drivers/impio.c</code> — NUL from 17 KB in (the tail: <code>ihbget</code>,
+<code>hh1</code>, <code>allocate</code>, <code>rmovepad</code>, <code>imphostlink</code>,
+<code>imp_dwn</code>, <code>impstrat</code>, <code>imp_odone</code>)</li>
+<li><code>ncpp/tel-u/telnet.c</code> — all NUL (a recovered copy <code>telnet.c.org</code> exists)</li>
+<li><code>s1/crash.c</code> tail; <code>dmr/dv.c</code> all NUL</li>
+</ul>
+<p>Reconstruction method: the same files exist on the squoze.net
+<code>v6rl02_40_45.dsk</code> disk image (plain V6, no network code). That gave a clean
+“vanilla V6” reference: <code>ken/sys2.c</code> against NOSC showed exactly the NCP hooks
+(FNET read/write, netopen, ESNET seek); <code>ken/sys4.c</code> was rebuilt from vanilla V6
+plus the later BBN <code>sys4.c</code> (qtime, itime, cutloose, alarm-based sleep), minus
+BBN-only bits; the <code>impio.c</code> tail was rebuilt from its twin <code>vdhio.c</code> and
+the BBN <code>impio.c</code>.</p>
+
+<h2>3. A working V6 on the bench <span class="date">28 Dec 2026</span></h2>
+<p>The squoze RL02 image boots in the arpanet-zoo’s open-simh <code>pdp11</code>:</p>
+<pre>set cpu 11/45
+set rl0 rl02
+att rl0 v6rl02_40_45.dsk
+d sr 1
+boot rl0          <i>!  → type the kernel name (rlunix)</i>
+login: root</pre>
+<p>Wrote host-side tooling to work on the disk image from Linux:
+<code>dumpfs.py</code> (V6 filesystem reader, incl. the large-file indirect layout) and
+<code>fsedit.py</code> (writer: files, directories, device nodes). <code>v6sim.py</code> is a
+pexpect console driver: <code>V6(img).cmd("ls /")</code>. The squoze image contained the plain V6
+<code>/usr/sys</code> tree, a C compiler in <code>/lib</code>, and RL01/RL02 disk support.</p>
+
+<h2>4. Rebuilding the toolchain <span class="date">28 Dec 2026</span></h2>
+<ul>
+<li>Compiled the Illinois <code>cc</code> supervisor (<code>s1/cc.c</code>) and the Yale shell
+(<code>s2/sh.c</code>) with the existing compiler, installed them as <code>/bin/cc</code>,
+<code>/bin/sh</code>.</li>
+<li>The stock V6 <code>c0</code> choked (“Symbol table overflow”) on <code>tty.c</code> and
+<code>impio.c</code>. Solution: PWB 1.0’s bigger <code>c0/c1/c2</code> from the TUHS
+<code>spencer_pwb</code> tape (19,878 / 27,778 / 8,474 bytes) dropped into <code>/lib</code>.</li>
+<li>Made a build config <code>wkacc</code> (hand-written <code>c.c</code> + <code>l.s</code>,
+<code>configuration</code> = rl, dh, acc): rl as block major 1, DH11 at vector 310,
+ACC LH-DH/11 at vectors 270/274 (BR5), swap area at block 19000 (1240 blocks).</li>
+</ul>
+<p>Build-script gotchas discovered on the way (all now known):</p>
+<ul>
+<li>The Illinois <code>cc</code> preprocessor only runs when a source file’s first byte is
+<code>#</code> (generated <code>c.c</code> needed one).</li>
+<li>NULs and form-feeds in the distribution text need stripping.</li>
+<li><code>conf/isconf</code>, <code>mkconf</code>, <code>sysfix</code> must be executable, or
+<code>if { cmd }</code> prints <code>if error</code> and every <code>ifdef</code>-style device
+conditional in <code>compile</code> is silently skipped.</li>
+<li><code>fsedit</code> overwrites allocate new blocks without freeing the old: rebuild the
+image fresh in a single pass (or rebuild the free list; see §7).</li>
+</ul>
+
+<h2>5. First clean link <span class="date">28 Dec 2026</span></h2>
+<p><code>sh compile wkacc</code> compiled every module into <code>wkacc/lib</code>; then
+<code>sh loadit /usr/sys wkacc</code> linked. The link reported three undefined symbols:
+<code>_dmctl</code>, <code>_dmaskct</code>, <code>_dmrtsof</code>. Diagnosis: this is not missing
+code — V6 <code>ld</code> scans an archive once and only includes a member when an earlier object
+already needs one of its symbols. <code>dhdm.o</code> (defines those) was never pulled because our
+<code>l.s</code> had the DM11 vector commented out, so nothing referenced <code>dmint</code>.
+Enabling the DM11 vector (exactly as the distribution’s <code>green/l.s</code> does) fixed the link:
+<strong>35,922 text + 1,792 data + 11,058 bss</strong>, no undefined symbols.</p>
+
+<h2>6. Booting the NCP kernel <span class="date">28 Dec 2026</span></h2>
+<p>The first boots died in <code>iinit</code>/<code>xalloc</code> with
+<code>err on dev 1/0 bn1 er112315</code> and <code>panic: Out of swap</code>. With simh’s RL device
+debug log the root cause was plain: <strong>the V6 RL driver cannot address RL02 cylinders ≥ 256</strong>.
+The driver masks the header-read result with <code>077700</code>, to which the cylinder field’s
+top bit (bit 15) is lost, so after the boot loader left the heads at cylinder ≥ 256 the driver
+thought it was at cylinder 0, skipped the seek, and the block-1 read failed with a header error
+(<code>0112315</code> = ERR|DLT|INCMP).</p>
+<p>The original NOSC <code>rl.c</code> (Tom Ferrin’s) also had a smaller RL01 block limit
+(<code>NRLBLK 10220</code>), which rejected the swap area at block 19000 outright
+(<code>ENXIO</code>, the <code>xalloc err</code> loop / “Out of swap”).</p>
+<p>Fix: replaced the driver with the standard V6 <code>rl.c</code> (detects RL01 vs RL02, block
+limit 20480) with one mask widened: <code>(rlmp &amp; 0177700) &gt;&gt; 6</code>. Recompiled just
+<code>rl.c</code>, re-archived, relinked. <strong>It booted to the login prompt.</strong></p>
+<p>Remaining console quirk: the NOSC tty code swaps CR and LF under CRMOD, so a bare LF does not
+terminate a line. The driver was updated to send CR line endings (as a real terminal does).</p>
+
+<h2>7. Recovery lessons (all fixed) <span class="date">28 Dec 2026</span></h2>
+<ul>
+<li>Overwriting <code>/rlunix</code> to test a kernel lost the last known-good kernel and the
+disk would not boot: the replacement file’s blocks happened to be above block 10240
+(cylinder ≥ 256) and hit exactly the RL02 bug of §6. Recovery: rebuild the free list from a full
+inode scan (<code>rebuild_free.py</code>, with a low-blocks-first order) and write the bootable
+kernel into blocks &lt; 10240. Lesson: never overwrite <code>/rlunix</code>; boot new kernels by
+name at the loader’s <code>!</code> prompt (it accepts a path, e.g. <code>rlnew</code>).</li>
+<li>Free-list leakage from repeated image edits: <code>rebuild_free.py</code> reconstructs a
+consistent V6 free-list chain from the inode scan (7,510 free blocks after the cleanup).</li>
+<li>One <code>/bin/sh</code> copy came out as zero bytes (it was allocated from a block duplicated
+between an inode and the free list); restored a valid Yale shell from an earlier image snapshot
+(<code>v6build.dsk</code>).</li>
+</ul>
+
+<h2>8. What works right now <span class="date">28 Dec 2026</span></h2>
+<ul>
+<li>Disk image <code>work/v6ncp.dsk</code> (backup in <code>backups/</code>) boots the
+NOSC/Illinois network kernel <code>rlnew</code> to a root shell: <code>ls</code>, <code>icheck</code>,
+<code>dcheck</code>, compiler, linker, shell — all working.</li>
+<li>Kernel config includes the ACC LH-DH/11 driver (<code>ncpk/drivers/acc.c</code> + network
+kernel code: <code>ncpopen/ncpread/ncpwrite</code>, <code>ncpio</code>, <code>contab</code>…).</li>
+<li>known small inconsistency: <code>icheck</code> still reports one duplicated block
+(11553) — cleanup pending.</li>
+</ul>
+
+<h2>9. The IMP side: an LH-DH/11 in simh <span class="date">28 Dec 2026</span></h2>
+<p>The ACC interface speaks to an IMP over a simple register block (base 0167600, vectors 270/274,
+BR5). John Bruner’s <code>jdbruner/simh</code> branch <code>ncp</code> models it in
+<code>PDP11/pdp11_imp.c</code> (~1100 lines); it talks to the zoo’s H316 IMP over the same
+UDP “H316 host interface” framing (a flags word + IMP words per datagram).</p>
+<p>Steps: cloned his branch and built <code>BIN/pdp11</code>; ran
+<code>PDP11/tests/pdp11_imp_test.ini</code> — all 8 tests PASSED (program-driven and DMA
+loopback, bus-back, UDP). Then ported the device into the zoo’s pinned open-simh
+(87eb7d5e), whose interrupt machinery still has 32 devices per BR level. The newer
+“64 interrupts per BR” change (simh commit b7253dfa) applied with manual fixes:</p>
+<ul>
+<li>pdp11_defs.h: INT_* masks <code>(1u &lt;&lt; INT_V_x)</code> → <code>(VEC_INT_BIT &lt;&lt; INT_V_x)</code>;
+added the IMP vectors (32/33, IPL 5); <code>int_req</code> becomes <code>t_int_reqs</code>.</li>
+<li>pdp11_io_lib.c and the per-driver <code>extern int32 IREQ (HLVL)</code> declarations use
+<code>VEC_BIT_SIZE</code> / <code>t_int_reqs</code>; the 64-bit IREQ register entry was dropped
+from the CPU register list (this simh’s register sanity check predates REG_LARGE).</li>
+<li>makefile: add <code>pdp11_imp.c</code> + <code>H316/h316_udp.c</code> to the PDP11 build and
+<code>-DVM_IMPTIP -I H316</code>; pdp11_sys.c: register <code>imp_dev</code>.</li>
+</ul>
+<p>Result: the zoo’s <code>pdp11</code> binary builds with <code>set imp enabled</code> /
+<code>att imp</code> and passes the same IMP device test suite. The full diff is saved in
+<code>work/open-simh-imp-port.patch</code>.</p>
+<p>Attach test: took the zoo’s IMP 49 simh script, enabled host slot 1
+(<code>set hi2 enabled; attach -u hi2 20149:127.0.0.1:21149</code> — host number 49/1 = 113,
+octal 161), started the H316 IMP, and booted the V6 image with
+<code>set imp enabled; att imp 21149:127.0.0.1:20149</code>. The V6 kernel boots to login
+with the interface attached (simh shows IMP at 17767600-17767617, vector 270-274, BR5).
+The host-ready relay only goes up once the NCP daemon opens the interface (<code>imp_init</code>).</p>
+
+<h2>10. Bringing up the NCP daemon <span class="date">28 Dec 2026</span></h2>
+<p>Installed the NCP daemon into the image: <code>/usr/net/etc/smalldaemon</code> and
+<code>/usr/net/etc/Largedaemon</code> (the distribution’s prebuilt PDP-11 binaries: the small
+one opens <code>/dev/ncpkernel</code> — character device major 5, the <code>ncp</code> entry in
+our <code>cdevsw</code> — and execs the big one), a minimal <code>/usr/net/hnames</code>, and
+started it: <code>/usr/net/etc/smalldaemon &amp;</code>. Console response:
+<code>IMP:Reset</code>, <code>IMP:Init</code>, and the daemon’s
+<code>Unix NCP Initialization</code>; <code>/etc/host_status</code> appears (512 bytes).</p>
+<p>Two bugs surfaced and were fixed on the way:</p>
+<ul>
+<li><b>simh IMP device: IMP-ready never seen.</b> The kernel’s <code>imp_init</code> polls the
+input CSR waiting for the “IMP not ready” bit to clear (<code>INR</code> is derived from the
+device’s <code>IMPIR</code> status, which the UDP driver only updates when a datagram is
+consumed — by a guest read or DMA). With nothing consuming UDP, a flag-only datagram carrying
+the IMP’s ready line was never looked at and <code>imp_init</code> slept forever. Fix in
+<code>pdp11_imp.c</code>: a <code>poll</code> callback on the back-end driver, called from the
+input-CSR read while <code>INR</code> is set: it drains pending UDP datagrams to update
+<code>IMPIR</code> (flag-only datagrams are consumed, a data datagram is left buffered for
+the normal receive path; no word is lost).</li>
+<li><b>kernel ACC driver: NOP storm.</b> <code>impopen()</code> sends three NOPs:
+<code>impstrat(&amp;impobuf); iowait(&amp;impobuf);</code> in a loop — but <code>iowait</code> only
+waits while <code>B_DONE</code> is clear, and <code>B_DONE</code> stays set from the previous
+transfer. After the first NOP the second <code>impstrat</code> ran with the buffer still on the
+queue, linking it to itself (<code>b_forw</code> self-loop); the completion then saw a non-empty
+queue and re-sent forever (257 NOPs in 0.3 s). Fix in <code>ncpk/drivers/impio.c</code>:
+clear <code>impobuf.b_flags</code> before each <code>impstrat</code>. Recompiled the kernel:
+35,936 text + 1,792 data + 11,088 bss (137,260 B), installed as <code>/rlnew</code>.</li>
+</ul>
+<p>After the fixes: <code>IMP:Reset</code> → <code>IMP:Init</code> → exactly three NOPs
+(<code>000004 000000</code>), three NOP replies from the IMP (<code>003404 000000</code>), then
+quiet; the daemon is up with <code>/etc/host_status</code> in place.</p>
+
+<h2>11. Telnet on V6, and the missing byte swap <span class="date">28 Dec 2026</span></h2>
+<p>Built the user telnet from <code>ncpp/tel-u/telnet.c.org</code>: include paths made
+relative to our tree (<code>../../h/net/telnet.h</code>, <code>mcharset.h</code>,
+<code>open.h</code>), the lowercase telnet names the sources use (<code>tel_iac</code>…
+<code>otel_*</code>) added to <code>h/net/telnet.h</code>, and forward declarations for the six
+char*-returning functions this cc otherwise calls “redeclared”. Compiled with <code>cc -O</code>;
+<code>/usr/bin/telnet</code> (9,156 B) and <code>/usr/bin/usrtelnetin</code> (3,044 B) installed.
+<code>/dev/net/LINUX</code> is a character device whose major has the sign bit set
+(<code>0200</code>) — the <code>open1</code> test in <code>sys2.c</code>, with 16-bit ints,
+means “<code>d_major &lt;= 0177777</code>” is true only for majors ≥ 0200 — and minor = host
+number (<code>0261</code> = 177).</p>
+<p>First attempt: “Attempting Connection to LINUX” hung. The IMP received the V6’s host-host
+message but didn’t forward it: its first word was <code>130400</code> (host 0xB1 in the high
+byte) against the linux-ncp hosts’ <code>000161</code> — the bytes of every 16-bit word were
+swapped. The ACC LH-DH/11 (like the Illinois interface) swaps bytes between the PDP-11 and the
+IMP side unless told not to; the NOSC driver never sets the no-swap bit and relies on it.
+jdbruner’s <code>pdp11_imp.c</code> didn’t model that. Added <code>imp_swab()</code> on the UDP
+path (message words only, not the flags word) in the simh device.</p>
+<p>With that, NCP speaks: the V6 daemon’s RST/RRP, RTS and the ICP all go through. (V6 telnet
+asks for foreign socket 23; linux-ncp’s <code>ncp-telnet -s</code> listens there by default.)
+First session, V6 to the linux host on IMP 49 slot 2 (host 177, 0261):</p>
+<pre>telnet LINUX
+Attempting Connection to LINUX
+ Connection open
+Possible protocol error!
+command = 376, option = 1.
+Welcome to Unix.
+$ echo hello-from-v6
+hello-from-v6
+$ uname
+Linux
+$</pre>
+<p>(The "Possible protocol error" is the client’s complaint about the server’s IAC DONT ECHO,
+option 1; the session works.)</p>
+
+<h2>12. Side note: the ELF host’s simh work <span class="date">28 Dec 2026</span></h2>
+<p>The zoo’s pdp11 simulator is also used by the ELF host, and its two changes there turned out
+relevant to us:</p>
+<ul>
+<li><code>patches/pdp11-ii.patch</code> adds the “II” device (Illinois interface, 0164000,
+vectors 170/174, BR4, ANTS mode) — the same register family the NOSC source’s <code>ill.c</code>
+drives. That is a second, simh-free route to a V6 NCP host (compile the kernel with the ill
+driver). It was not taken: ill.c was never built in the distribution (no vectors in l.s, no
+“ill” entry in conf/table.h) and its ANTS end-pointer convention is the one uncertain detail.
+It coexists with our IMP device (INT_V 20/21 fit both interrupt schemes).</li>
+<li>The zoo’s H316 patches (h316-udp, h316-eom, h316-ready/repeat/status/down) give the simulated
+IMP the UDP host-link framing with the PFLG_FINAL/PFLG_READY flags word — the exact framing
+<code>pdp11_imp.c</code> expects. We also compile the zoo’s patched H316/h316_udp.c into pdp11
+for its udp_create/send/receive path, so those fixes come along.</li>
+</ul>
+
+<h2>13. The V6 telnet server, and a pty blocker <span class="date">28 Dec 2026</span></h2>
+
+<p>With client telnet working (section 11), the reverse direction: the distribution ships a
+server, <code>ncpp/tel-s/svrtel.c</code>. It compiled once one missing piece was written: it calls
+<code>hnumcnv()</code> (host number to name, via <code>/usr/net/hnames</code>) but
+<code>hnumcvt.c</code> is not on the tape. A replacement reads the <code>NAME decimal-number</code>
+lines and falls back to the decimal number (V6 libc has no <code>sprintf</code> — the link says
+<code>Undefined: _sprintf</code> — so the digits are produced by hand).</p>
+
+<p>Setup for it: <code>/dev/net/anyhost</code> (char major 0200, minor 0) is how it listens (open
+with an openparams block); a pty pair <code>/dev/ptyA</code> (major 6, minor 0) and
+<code>/dev/ttyA</code> (major 7, minor 0); an <code>/etc/ttys</code> record <code>1A-</code> so
+init's dfork hands <code>/dev/ttyA</code> to getty (its open blocks in ptsopen until svrtel opens
+the controller side). The kernel needs the pty driver: <code>ptyc</code> in the configuration,
+cdevsw 6 = ptcopen…, 7 = ptsopen…, nchrdev 8 — then the compile script pulls <code>dmr/pty.c</code>.
+That kernel builds: 36,558 text / 1,812 data / 11,208 bss, file 43,738 B.</p>
+
+<p>The blocker turned out to be a memory-map problem, not the ACC driver. In this V6 the user block
+sits at virtual 0o140000 (<code>_u = 140000</code> is an absolute assembler symbol), and
+<code>retu()</code> loads the new process's u-block address into KISA6 at every context switch.
+Any kernel global at 0o140000 or above is therefore remapped to the current process's u block.
+The pty addition had grown the bss enough that <code>_end</code> moved from 0o137260 to
+0o141054: the tail (dh_clis, pty, impi_*, oimp, impotab, impobuf, …) crossed the boundary.
+After <code>sleep()</code> → <code>swtch()</code> → <code>retu()</code>, <code>d_active</code>
+and <code>d_actf</code> read as zero — the “phantom interrupt”.</p>
+
+<p>simh <code>examine</code> reads physical memory by default, so the first probes looked at the
+wrong place; <code>e -v -t -k</code> (virtual, data space, kernel) shows the real values. A
+breakpoint plus single-step bisect with virtual reads landed on the <code>retu()</code>
+instruction that reloads the segment register.</p>
+
+<p>Fix: keep the kernel below 0o140000 — <code>h/param.h</code> <code>NBUF 8 → 6</code>
+(−1072 B, <code>_end</code> = 0o136572). With that the pty kernel comes up clean: IMP:Reset,
+IMP:Init, three noops, “Unix NCP Initialization”, no phantom. And svrtel serves a full login
+session from the linux side:</p>
+
+<pre>
+TELNET to host 161.
+login: root
+# echo hi-from-v6-server
+hi-from-v6-server
+# ls /
+bin dev etc hpunix lib mnt rkunix rlnew rlunix rlunix40 rpunix tmp unix usr
+#
+</pre>
+
+<p>Both directions over NCP now work: V6 telnet client to the linux host, and the linux
+<code>ncp-telnet -c 113</code> client logging into the V6 server.</p>
+
+<h2>15. Next steps</h2>
+<ol>
+<li>Test the other NCP user programs (ftp, etc.) and the daemon's remaining servers.</li>
+<li>Clean the disk’s last icheck discrepancy; write the quick-start doc; fold the simh
+patch (poll + byte swap + IMP device) into the zoo proper when the time comes.</li>
+</ol>
+
+<p><small>Log started 28 December 2026. Tools and logs: <code>~/Documents/x5/pidp11/v6ncp/work/</code>
+(dumpfs.py, fsedit.py, rebuild_free.py, v6sim.py, build scripts, simh logs).</small></p>
+
+</body>
+</html>

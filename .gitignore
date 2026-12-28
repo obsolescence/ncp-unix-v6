@@ -1,0 +1,18 @@
+# Disk images — generated locally, 10 MB each (see README)
+*.dsk
+
+# Upstream clones kept locally (not part of this repo)
+/network-unix-v6/
+/work/jdbruner-simh/
+
+# Python
+__pycache__/
+*.pyc
+
+# Logs and runtime noise
+*.log
+/work/ncplinux/client.*
+/work/ncplinux/*.sock
+
+# local tarball backups
+backups/*.tar
