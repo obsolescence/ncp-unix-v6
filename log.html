@@ -568,7 +568,36 @@ from TENEX (SEND DIRL2.TXT → DIRLST.TXT) then hangs after "File transfer start
 with <code>IMP:Pad error</code> twice (impio.c: the hh leader's pad1 was nonzero → flushimp).
 Repeatable; a 115-byte SEND (PASS2.TXT → UP.TXT) still worked earlier. Open.</p>
 
-<h2>22. Next steps</h2>
+<h2>22. The pad error instrumented: a message that ends in mid-data <span class="date">28 Dec 2026</span></h2>
+
+<p>Debug printfs in impio.c (at the iherr point: 8 leader bytes as t/h/l/st/pad/bs/bc and the
+word count) on HARVARD, kernel rebuilt (43944 B, end 137110) and rebooted; the TENEX
+SEND of DIRL2.TXT repeated.</p>
+
+<p>The "leader" the driver read was plain text — octal 040 040 061 040 040 061 071 067 …
+= "  1  1970" (and on the second shot "  1975") from the middle of the listing.
+So the driver went back to a <em>leader read</em> while the file data was still
+flowing: it had been told the message ended there (<code>imp_stat.inpendmsg</code>).</p>
+
+<p>The same happens V6↔V6: <code>put</code> of a 435-byte file from ILLINOIS to HARVARD
+(CRLF-expanded to 460 on the wire) reports "252 File transfer completed ok" yet
+/BIG.TXT arrives as 61 bytes (cut at "bin::3:3::"), and HARVARD logs the pad error
+with "\r\nken:6…" — the data at the false boundary. Not a TENEX quirk: the V6
+receiver thinks a data message ends after ~61 bytes (61 = 60 + 1 — one netbuf of
+60 plus the leader byte).</p>
+
+<p>After the first failure TENEX went into an error loop (hw_err: "hh err detected"
+opcode 017 010/012 ↔ "IMPBUG … RECD NCP ERR"). Rebooting TENEX did not bring
+"NETWORK ON" back: the IMP 49's once-a-second IMP-ready repeat had stopped
+(<code>hi_tx_service</code> only repeats while <code>txfirst</code>; a message cut
+mid-way leaves txfirst false — hi4 tx frozen at 505). <code>arpa down imp49; arpa up
+imp49</code> cleared it: NETWORK ON, IMP ON 204130.</p>
+
+<p>Open: why the receiver concludes "end of message" mid-data — whether the IMP's
+datagram really carries FINAL early, or the driver's EOM/IBF reading is at fault,
+and how 61 relates to the sender's message segmentation (allocate/bcnt).</p>
+
+<h2>23. Next steps</h2>
 <ol>
 <li>Once the zoo is up: linux ncp-ftp against TENEX and ITS FTP servers, to confirm the client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
