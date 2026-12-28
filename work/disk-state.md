@@ -44,4 +44,7 @@ bdevsw rl + cdevsw dh, ncp (5), pty controller (6), pty slave (7), `nchrdev 8`;
 
 - v6ncp-GOOD-telnet-client.dsk — V6 telnet client works (non-pty kernel)
 - v6ncp-both-directions.dsk — pty kernel; telnet client + svrtel server work
+- v6ncp-zoo-harvard-20261228.dsk, v6ncp-zoo-illinois-20261228.dsk — the zoo's two V6
+  disks after the mail, telnet-family, hosts, reset and band work (sha256 in
+  work/zoo-disks-20261228.sha256)
 - earlier: v6ncp-ncpd-running.dsk, v6ncp-telnet-works.dsk, v6ncp-before-pty.dsk, ...

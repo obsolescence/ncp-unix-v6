@@ -821,7 +821,34 @@ Result: band_in on HARVARD, band_out 100 on ILLINOIS →
 “ band_in   100K chars at 10K baud by Thu Jan  1 96:44:48 1970” and
 “ -   100K chars at 11K baud by Thu Jan  1 96:43:80 1970” (the run takes about a minute).</p>
 
-<h2>30. Next steps</h2>
+<h2>30. ITS on the net: telnet, old telnet and getdate <span class="date">28 Dec 2026</span></h2>
+
+<p>Brought the ITS hosts up: <code>arpa up mit-ai</code> (it patches the ITS packs’ FTP
+server on a private boot, about 100 s), then mit-ml and mit-dms — all three “KA ITS 1652
+IN OPERATION”, IMPUS 206/306/106 (octal) = the host numbers 134/198/70 in our hnames.</p>
+
+<p>V6 new telnet from ILLINOIS: <code>telnet MIT-AI</code> → “Attempting Connection to
+MIT-AI / Connection open / MIT Artificial Intelligence Lab PDP-10 / It’s a lovely day to be
+a turist! / Possible protocol error! command = 376, option = 3. / KA ITS.1652. DDT.1549. /
+TTY 53 / … Welcome to ITS! … Happy hacking!” — the option complaint is ITS’s telnet
+option negotiation, which this telnet does not implement; the session works.</p>
+
+<p>V6 old telnet: <code>tn MIT-AI 1</code> → “Open / MIT Artificial Intelligence Lab PDP-10
+… KA ITS.1652. DDT.1549. TTY 53 / Welcome to ITS!” — clean, no option complaint (the old
+protocol is what ITS speaks best). Both sessions leave with their usual keys (telnet:
+^bye; tn: a single ^\).</p>
+
+<p><code>getdate</code> → “***** Time set from MIT-AI to …” — and the clock is right: time(t)
+is 1766967115 = 29 Dec 2025 00:11 UTC (getdate had run minutes before). The printed date
+string is odd (“Wed Aug 10 92:98:66 1994”) — that is this libc’s ctime, not getdate: it
+also prints “Jan 1 96:44:48 1970” for the band output. Same answer from HARVARD.</p>
+
+<p>SU-AI (WAITS) came up too (SYSTAT shows the LOGGER phantom), but V6 → SU-AI fails:
+new telnet says “ Host is Unavailable ”, tn says “Can’t connect to host”. The zoo’s notes
+have Linux and TENEX → SU-AI telnet working, so this is for later: the V6 open or WAITS’s
+LISTNR.</p>
+
+<h2>31. Next steps</h2>
 <ol>
 <li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third V6 host wanted, but later,
 once the disk images are final: a v6 cage node UCSB meant for other profiles (it does not
@@ -832,8 +859,8 @@ device, the 64-interrupt change, imp_swab, the poll and the fragment fix) as a p
 patch; send the fragment fix upstream (jdbruner's ncp branch) as well.</li>
 <li>Clean up the disks: the icheck duplicate (inode 1036), the test debris (/BIG*.TXT,
 /DIRLST*.TXT, /tmp/dd), and rebuild HARVARD without the “IMP:ldr” debug printfs.</li>
-<li>netpr and host (NALCON) left out by choice; getdate waits for an ITS time server. Try V6
-telnet (new and old, tn) to the other zoo hosts (TOPS-20AN, ITS, WAITS) once they are up.</li>
+<li>netpr and host (NALCON) left out by choice. V6 telnet and tn to ITS work, getdate sets
+the clock from MIT-AI (§30); SU-AI (WAITS) refuses the V6 opens, TOPS-20AN still to try.</li>
 <li>linux ncp-ftp against TENEX and ITS FTP servers, to confirm the RFC-following client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
 <li>Write the quick-start doc and the zoo cage page; publish this log.</li>
