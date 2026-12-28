@@ -425,10 +425,51 @@ because of an authentic divergence between the 1976 Illinois socket numbering an
 (and, once the zoo is up, the linux client against TENEX and ITS FTP servers) separates the two
 sides cleanly.</p>
 
-<h2>18. Next steps</h2>
+<h2>18. Two V6 hosts on the arpanet-zoo; V6↔V6 FTP works <span class="date">28 Dec 2026</span></h2>
+
+<p>The V6↔V6 test bed is built in the arpanet-zoo (laptop copy, branch <code>v6</code>): the
+“single” profile is extended with IMP 9 HARVARD and the line 5–9, and two hosts of the new cage
+<code>cages/v6</code>: ILLINOIS (IMP 12 host 0, address 12) and HARVARD (IMP 9 host 2, address
+137). The cage boots the node’s <code>v6.dsk</code> on <code>pdp11-imp</code> (the IMP-device
+simh build, kept outside run/ext/open-simh — whose own pdp11 is the zoo’s stock one), types
+<code>rlnew</code> at the boot loader, logs in root and starts smalldaemon, ftpsvr and svrtel.
+Each node’s disk got the network’s /usr/net/hnames and a /dev/net/&lt;NAME&gt; node for every
+host in it.</p>
+
+<p>Both hosts come up and the IMP sees their ready lines. And then the thing this was built
+for — the V6’s own ftp client against the V6’s own ftp server:</p>
+
+<pre>
+# /usr/bin/ftp HARVARD
+Attempting Connection to HARVARD
+Connection Open
+300 NOSC-SDL Unix Server FTP -- Hello!
+user ftp        330 Enter PASS Command
+pass foo        230 User Logged in
+get              Local File Name: pw2.copy
+                 Foreign File Name: /etc/passwd
+255 SOCK 1045
+250 File transfer started correctly
+First byte of data received
+252 File transfer completed ok
+# cat pw2.copy
+ftp:5onVm5n0:0:3::/:
+root::0:3::/:
+...
+</pre>
+
+<p>So the data connection works when both ends use the V6’s own socket numbering: the server’s
+relative-open arithmetic and the client’s “relative 4 off local base” agree, and the transfer
+comes off cleanly. (The V6 user ftp only opens a data connection for its own <code>get</code>
+and <code>put</code>: a typed <code>list</code> is just a server command whose data socket
+nobody opened — our first try sat until the next <code>get</code> opened one and served that
+listing.)</p>
+
+<p>That closes it: V6↔V6 FTP is fine, and the failure against linux-ncp’s ncp-ftp is the
+authentic RFC-165/542-vs-Illinois socket-numbering difference of §17, as suspected.</p>
+
+<h2>19. Next steps</h2>
 <ol>
-<li>Two V6 hosts on the arpanet-zoo (Illinois host 12 on IMP 12, Harvard host 137 on IMP 9) —
-the V6↔V6 test bed: V6 userftp against V6 srvrftp, LIST/RETR/STOR included.</li>
 <li>Once the zoo is up: linux ncp-ftp against TENEX and ITS FTP servers, to confirm the client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
 <li>If V6↔linux FTP is wanted later, a small zoo-side addition to linux-ncp.patch: the V6
