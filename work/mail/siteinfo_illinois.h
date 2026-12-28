@@ -1,0 +1,2 @@
+#define HOSTNAME "ILLINOIS"
+#define NETNUMBER 12

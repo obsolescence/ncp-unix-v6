@@ -693,7 +693,40 @@ network.json, cages/v6/cage.py).</small></p>
 
 <hr>
 
-<h2>26. Next steps</h2>
+<h2>26. The mail system: sndmsg, msg and mailer work — V6↔V6, to LINUX and from TENEX <span class="date">28 Dec 2026</span></h2>
+
+<p>Built the four mail programs from <code>ncpp/mail</code> on both V6 hosts:
+<code>/bin/sndmsg</code>, <code>/bin/snd</code>, <code>/bin/msg</code> and
+<code>/usr/net/etc/mailer</code>. Two missing pieces had to be written (the tape lacks
+them, as it lacked hnumcvt.c): <code>/usr/sys/h/siteinfo.h</code> (<code>HOSTNAME</code>,
+<code>NETNUMBER</code> — the host number; its low 6 bits are the IMP) and
+<code>/usr/net/hnconv.c</code> (name → number from /usr/net/hnames; the V6 libc has no
+strcmp, so it compares by hand). Source fixes: the old <code>*sttyptr &amp;ttys</code> /
+<code>*afileptr &amp;afilebuf</code> declarators (→ a plain struct and a #define), forward
+declarations for the char-returning functions used before their definitions (getchar,
+getpwchar, arpadate), the mailer's include → <code>/usr/sys/h/net_open.h</code>, and
+<code>alarm.s</code> assembled for <code>_alarm</code>. Plus <code>mkdir /usr/netmail</code>
+and <code>/etc/help/msg.help</code>.</p>
+
+<p>Tested:</p>
+<ul>
+<li><b>local</b>: sndmsg → root → “root -- ok”, written to /.mail; msg reads it (MSG
+3.3.NOSC, the message, 136 bytes).</li>
+<li><b>V6→V6</b>: HARVARD → root@ILLINOIS — queued → mailer “Mail in … for root at ILLINOIS”
+→ 300 hello → 350 Enter Mail → 256 Mail Delivered; /.mail on ILLINOIS has it; and the
+reply ILLINOIS → root@HARVARD.</li>
+<li><b>V6→LINUX</b>: HARVARD → root@LINUX → linux-ncp's ncp-mailsrv (“300 LINUX mail server
+(linux-ncp), MAIL only.”, 256 Mail completed successfully) → run/nodes/linux/mail/root.</li>
+<li><b>TENEX→V6</b>: TENEX SNDMSG to ROOT@HARVARD → “ROOT at HARVARD -- ok” → /.mail:
+From: GUEST at BBN-TENEX, Subject: TENEX TO V6 MAIL.</li>
+</ul>
+
+<p><code>msg</code>, h 1:3 lists the three headers. Noise during the TENEX delivery: one
+<code>IMP:ldr t=0 h=361 l=4 st=0</code> (the errtext=0 path — a link-4 message the daemon
+had already closed) and <code>so_ucls: unmatched cls fr:361</code> twice — counted and
+logged; the delivery completed.</p>
+
+<h2>27. Next steps</h2>
 <ol>
 <li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third V6 host wanted, but later,
 once the disk images are final: a v6 cage node UCSB meant for other profiles (it does not
@@ -704,8 +737,9 @@ device, the 64-interrupt change, imp_swab, the poll and the fragment fix) as a p
 patch; send the fragment fix upstream (jdbruner's ncp branch) as well.</li>
 <li>Clean up the disks: the icheck duplicate (inode 1036), the test debris (/BIG*.TXT,
 /DIRLST*.TXT, /tmp/dd), and rebuild HARVARD without the “IMP:ldr” debug printfs.</li>
-<li>Test the other NCP user programs (mail, etc.) and the daemon's remaining servers; try
-V6 telnet to the other zoo hosts (TOPS-20AN, ITS, WAITS).</li>
+<li>Test the remaining NCP user programs — mail is done (§26); left: netpr, host, hosts,
+getdate, reset, band_in/band_out, the telnet variants; and try V6 telnet to the other zoo
+hosts (TOPS-20AN, ITS, WAITS).</li>
 <li>linux ncp-ftp against TENEX and ITS FTP servers, to confirm the RFC-following client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
 <li>Write the quick-start doc and the zoo cage page; publish this log.</li>

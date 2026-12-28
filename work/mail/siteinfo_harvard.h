@@ -1,0 +1,2 @@
+#define HOSTNAME "HARVARD"
+#define NETNUMBER 137
