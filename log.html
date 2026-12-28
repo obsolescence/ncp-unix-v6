@@ -537,7 +537,38 @@ completed ok, 115 bytes → cat UP.TXT on HARVARD shows it.</li>
 minutes: <code>ir_rfnm: unmatched rfnm: 5 361 4 0</code> — the daemon's RFNM bookkeeping
 not matching; transfers unaffected.)</p>
 
-<h2>21. Next steps</h2>
+<h2>21. Listings, the zoo's LINUX host, and a pad error <span class="date">28 Dec 2026</span></h2>
+
+<p>TENEX's DIRECTORY ("LIST *.*" when no argument is given — ftp.mac DIREC1) got
+<code>*.* not found</code>, because /bin/dir was just a copy of /bin/ls: V6 ls takes
+<code>*.*</code> as a literal file name. New /bin/dir (a 10-line C program, ed-written and cc'd
+on both hosts): empty or <code>*…</code> argument becomes <code>.</code>, then
+<code>execl("/bin/ls","ls","-l",arg,0)</code>. Now DIRECTORY returns "List started ok" /
+"List completed" and the file holds the ls -l listing ("total 460",
+"-rw-r--r--  1 ftp  108 Jan  1  1970 PASSC.TXT", …).</p>
+
+<p>Two console lessons: (a) an earlier ^Z experiment had left the ILLINOIS console tty in
+LCASE mode (the upper-case-only-terminal flag in dmr/tty.c: input is lowered, output is
+raised and <code>({)}!|^~'`</code> are backslashed) — that is why "telnet HARVARD" suddenly answered
+<code>HOST … NOT IN HOST TABLE</code>: it looked for /dev/net/harvard. <code>stty -lcase</code>
+restores it. (b) V6 ed's <code>a</code> drops a trailing <code>;</code> from a line ("abc;" →
+"abc"; a space after it keeps it: "abc; " → "abc; "), so the C source went in with trailing
+spaces.</p>
+
+<p>The leftover ncpd from the morning's V6 work was still on UDP 21249 (the zoo LINUX slot,
+IMP 49 host 2); killed and the zoo LINUX host started (up, net on). It has no telnet server
+(socket 3 is the mail server; the log says "Not listening to 23; refusing"). From the Linux
+client side: <code>arpa telnet ILLINOIS</code> → "TELNET to host 014", login root → shell,
+ls; <code>arpa ftp ILLINOIS</code> → 330/230, ls (NLST) prints the names in 151 lines then
+hangs waiting for the final 2xx — the §17 RFC divergence, unchanged.</p>
+
+<p>New wrinkle: after the DIRECTORY the HARVARD console logs
+<code>ir_rfnm: unmatched rfnm:  5 361   4   0</code> (361 = BBN-TENEX), and a 460-byte SEND
+from TENEX (SEND DIRL2.TXT → DIRLST.TXT) then hangs after "File transfer started correctly"
+with <code>IMP:Pad error</code> twice (impio.c: the hh leader's pad1 was nonzero → flushimp).
+Repeatable; a 115-byte SEND (PASS2.TXT → UP.TXT) still worked earlier. Open.</p>
+
+<h2>22. Next steps</h2>
 <ol>
 <li>Once the zoo is up: linux ncp-ftp against TENEX and ITS FTP servers, to confirm the client
 side (TENEX was the patch author’s test; ITS has its own FTP server patch).</li>
