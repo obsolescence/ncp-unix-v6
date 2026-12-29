@@ -1,6 +1,0 @@
-v6nettest 2026-12-29 16:59:38  (tag 165938)
-zoo /home/x/Documents/x5/arpanet2/arpanet-zoo
-
-FAIL v6-v6-telnet-h-i   telnet HARVARD -> ILLINOIS                                  62.5 s   (FAIL  no login: prompt)
-FAIL v6-v6-ftp-i-h      FTP ILLINOIS -> HARVARD: get /etc/passwd, put a file        33.2 s   (FAIL  no shell prompt on HARVARD)
-FAIL v6-v6-ftp-h-i      FTP HARVARD -> ILLINOIS: get /etc/passwd, put a file        15.0 s   (FAIL  no shell prompt on HARVARD)

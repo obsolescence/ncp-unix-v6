@@ -1,5 +1,0 @@
-v6nettest 2026-12-29 17:06:10  (tag 170610)
-zoo /home/x/Documents/x5/arpanet2/arpanet-zoo
-
-PASS v6-v6-ftp-i-h      FTP ILLINOIS -> HARVARD: get /etc/passwd, put a file        30.1 s
-PASS v6-v6-ftp-h-i      FTP HARVARD -> ILLINOIS: get /etc/passwd, put a file        33.1 s

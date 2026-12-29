@@ -1,4 +1,0 @@
-v6nettest 2026-12-29 17:09:56  (tag 170956)
-zoo /home/x/Documents/x5/arpanet2/arpanet-zoo
-
-PASS tenex-v6-ftp       FTP BBN-TENEX -> HARVARD (User FTP 1.22)                    58.6 s
