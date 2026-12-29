@@ -1,5 +1,14 @@
 # ncp-unix-v6 — Unix V6 on the ARPANET (NCP), from the NOSC/Illinois sources
 
+> **Experimental but working Arpanet NCP on unix v6.**
+>
+> Disclaimer: I only did the last steps, based on the work of many, but
+> specifically [Lars Brinkhoff](https://github.com/pdp11/network-unix-v6) (the
+> ncp-unix-v6 repo) and the research of
+> [John Bruner](https://github.com/jdbruner/simh/tree/ncp). John turned out to
+> have a working NCP unix v6 already; if it is released you probably will be
+> better off with his version; this repo was done mostly using AI.
+
 Running Unix V6 with its original NCP (ARPANET 1822 host↔IMP) networking on a
 simulated PDP-11, talking to an IMP. **Not TCP** — this is the 1978-79
 Illinois/NOSC "Network Unix" NCP stack, the ACC LH-DH/11 host interface
