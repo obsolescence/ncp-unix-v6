@@ -37,6 +37,13 @@ One telnet session at a time, as the configuration came from the archive: one
 pty pair (`/dev/ptyA`, `/dev/ttyA`; `h/param.h` has NPTY 2). More sessions can
 be configured (more pty/tty nodes and a larger NPTY), but that is not done.
 
+## Accounts
+
+- `root` — no password (the console is already logged in as root)
+- `guest` / `guest` — uid 4, home `/usr/guest`; the visitor login (`%` prompt)
+- `ftp` / `foo` — the FTP server's login (uid 0)
+- `FTP` / `FOO` — the same, uppercase (TENEX upcases its input)
+
 ## Quick start
 
     cd ~/Documents/x5/arpanet2/arpanet-zoo

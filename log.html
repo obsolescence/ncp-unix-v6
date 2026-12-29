@@ -1661,6 +1661,26 @@ client side is fine; only the V6 server’s socket numbering differs (§17).</p>
 <p>For those checks in the single profile: <code>arpa up imp16 imp11 utah-20 mit-dms mit-ai
 su-ai</code> was needed (SU-AI’s path is IMP 16 → IMP 11).</p>
 
+<h2>48. A guest account <span class="date">29 Dec 2026</span></h2>
+
+<p>Visitors landing on a V6 host over telnet should not have to be root. Both zoo disks now
+carry a <code>guest</code> account — <code>guest:73Qvsr3r:4:3:Guest:/usr/guest:</code> in
+<code>/etc/passwd</code> (uid 4, gid 3) with <code>/usr/guest</code> as its home (mkdir, chown
+guest, chmod 755). The password is <code>guest</code>; <code>73Qvsr3r</code> is crypt("guest")
+from the V6’s own libc <code>crypt()</code>, via a tiny probe compiled with the disk’s
+<code>cc</code> on the console (<code>char *crypt(); … printf("%s\n", crypt(v[1]));</code>).</p>
+
+<p>Verified both ways by telnet: ILLINOIS → HARVARD, <code>login: guest</code>,
+<code>Password: guest</code> → the prompt is <code>%</code> (the non-root shell is
+<code>/bin/dnsh</code>), <code>ls</code> works, a file created lands as <code>guest</code>
+(uid 4); and HARVARD → ILLINOIS the same. The probe files, the saved passwd copy and the test
+file were removed; <code>icheck</code> said “missing 44” on ILLINOIS once more →
+<code>icheck -s</code>, <code>dcheck</code> silent; the two clean images were re-snapshotted (same
+names) and the sha256 list updated (ILLINOIS <code>a8a83e52…</code>, HARVARD
+<code>3571417d…</code>). Note root’s password field is still empty — anyone who types
+<code>root</code> still gets in; adding a root password is a separate decision (it would also
+be asked for on the console).</p>
+
 <p><small>Log started 28 December 2026. Tools and logs: <code>~/Documents/x5/pidp11/v6ncp/work/</code>
 (dumpfs.py, fsedit.py, rebuild_free.py, v6sim.py, build scripts, simh logs).</small></p>
 
