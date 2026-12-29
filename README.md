@@ -1,5 +1,9 @@
 # ncp-unix-v6 — Unix V6 on the ARPANET (NCP), from the NOSC/Illinois sources
 
+> [!IMPORTANT]
+> **Part of the Arpanet Reconstruction Project.**
+> Run your own Arpanet: <https://obsolescence.dev/arpanet_run.html>
+
 > **Experimental but working Arpanet NCP on unix v6.**
 >
 > Disclaimer: I only did the last steps, based on the work of many, but
