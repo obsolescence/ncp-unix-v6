@@ -8,6 +8,10 @@ arpanet-zoo simulated H316 IMP.
 
 Read the development log first: [`log.html`](log.html).
 
+Tests: `tests/v6nettest.py` — twelve end-to-end checks of telnet, FTP and mail
+between the two V6 hosts and BBN-TENEX (both directions), PASS/FAIL with transcripts
+saved in `tests/logs/`; see [`tests/README.md`](tests/README.md) and log.html §46.
+
 ## What works
 
 - The reconstructed NOSC/Illinois network Unix kernel compiles, links and boots
