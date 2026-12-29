@@ -15,6 +15,10 @@
   .status { background: #eef4ea; border: 1px solid #9ab; padding: 0.6em 0.9em; }
   ul { padding-left: 1.3em; }
   li { margin-bottom: 0.25em; }
+  table { border-collapse: collapse; margin: 0.6em 0; font-size: 0.88em; }
+  th, td { text-align: left; padding: 0.15em 0.6em 0.15em 0; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { border-bottom: 2px solid #999; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1361,6 +1365,79 @@ connection — svrtel and srvrtelnet alike — answers “Sorry, no ptys” unti
 down/up</code>. Only /dev/ptyA and /dev/ttyA exist although the kernel is built with NPTY 8.
 Next (the §34 list): add ptyB..H and their /etc/ttys lines, re-read pty[0].t_state with
 <code>e -v -t -k</code>, and find why no getty re-opens ttyA after an unclean drop.</p>
+
+<h2>43. All changes to the original code <span class="date">29 Dec 2026</span></h2>
+
+<p>Line counts are a line-by-line diff of the working sources against the pristine originals:
+<code>nosc-files</code> from github.com/pdp11/network-unix-v6 for the V6 side (measured on the
+zoo disks’ <code>/usr/sys</code>; both hosts agree), the zoo’s open-simh (87eb7d5e) for the
+simh side (the zoo’s own <code>patches/pdp11-imp.patch</code>). <em>changed</em> = a line
+replaced, <em>added</em> / <em>deleted</em> = lines only in the new / the old file. Not
+counted: the mechanical cleanup of the tape text (NUL and form-feed removal in 65 files, no
+code change), the data edits (<code>hnames</code>, /dev nodes, <code>/etc/passwd</code>,
+<code>/etc/ttys</code>), our host-side tools, and the zoo’s own cage files.</p>
+
+<h3>Unix V6 — the NOSC tree, files changed (21)</h3>
+
+<table>
+<tr><th>file</th><th>purpose of change</th><th class="n">changed</th><th class="n">added</th><th class="n">deleted</th></tr>
+<tr><td><code>ken/sys4.c</code></td><td>reconstructed (all NUL on the tape): 22 syscalls from vanilla V6 + the BBN sys4.c</td><td class="n">0</td><td class="n">291</td><td class="n">0</td></tr>
+<tr><td><code>ncpk/drivers/impio.c</code></td><td>tail rebuilt (NUL from 17 KB) from vdhio.c + BBN; <code>impobuf.b_flags = 0</code> before each impstrat (the NOP storm)</td><td class="n">1</td><td class="n">601</td><td class="n">0</td></tr>
+<tr><td><code>dmr/rl.c</code></td><td>vanilla V6 rl.c in place of the RL01-only Ferrin one; header mask <code>0177700</code> (RL02 cylinder ≥ 256); includes</td><td class="n">99</td><td class="n">73</td><td class="n">52</td></tr>
+<tr><td><code>compile</code></td><td>rebuilt (the tape copy is binary garbage) from compile-old: /usr/sys paths, the skipmkconf branch for our c.c/l.s</td><td class="n">34</td><td class="n">147</td><td class="n">0</td></tr>
+<tr><td><code>h/param.h</code></td><td>NBUF 8 → 6: keep <code>_end</code> below 0o140000 (the u-block boundary)</td><td class="n">1</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td><code>h/net/telnet.h</code></td><td>the lowercase <code>tel_iac</code>… / <code>otel_dm</code>… names the telnet sources use</td><td class="n">0</td><td class="n">25</td><td class="n">0</td></tr>
+<tr><td><code>ncpp/tel-u/telnet.c</code></td><td>restored from telnet.c.org (tape copy NUL): includes relative, forward declarations</td><td class="n">0</td><td class="n">1174</td><td class="n">0</td></tr>
+<tr><td><code>ncpp/tel-u/usrtelnetin.c</code></td><td>include path; <code>char netchar();</code> forward declaration</td><td class="n">1</td><td class="n">4</td><td class="n">0</td></tr>
+<tr><td><code>ncpp/tel-u/tn.c</code></td><td><code>struct openparams openparam;</code> declaration</td><td class="n">0</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><td><code>ncpp/ftp-u/userftp.c</code></td><td>setsignals(): <code>extern sayerr();</code> (function, not data pointer)</td><td class="n">11</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td><code>ncpp/ftp-s/srvrftp.c</code></td><td>byte(): tape-garbage line rebuilt + missing brace; forward declarations; includes</td><td class="n">7</td><td class="n">18</td><td class="n">18</td></tr>
+<tr><td><code>ncpp/ftp-s/srvrdaemon.c</code></td><td>include paths; <code>dup(2)</code> at the top of main (the fd 0 trap)</td><td class="n">2</td><td class="n">2</td><td class="n">0</td></tr>
+<tr><td><code>ncpp/mail/sndmsg.c</code></td><td>old-C declarator → <code>struct sttystr</code> + #define; forward declarations</td><td class="n">3</td><td class="n">4</td><td class="n">0</td></tr>
+<tr><td><code>ncpp/mail/snd.c</code></td><td>same as sndmsg.c</td><td class="n">2</td><td class="n">3</td><td class="n">0</td></tr>
+<tr><td><code>ncpp/mail/mailer.c</code></td><td>include <code>net_open.h</code> → <code>/usr/sys/h/net_open.h</code></td><td class="n">1</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td><code>ncpp/misc/band_in.c</code></td><td>doubles first (alignment fault), guard <code>tvec[1] &lt;= ivec[1]</code>, %d print (no float printf)</td><td class="n">1</td><td class="n">3</td><td class="n">4</td></tr>
+<tr><td><code>ncpp/misc/band_out.c</code></td><td>as band_in, and <code>/dev/net/nts</code> → <code>/dev/net/ILLINOIS</code></td><td class="n">2</td><td class="n">3</td><td class="n">4</td></tr>
+<tr><td><code>ncpp/getdate2.c</code></td><td>include path; host list → SU-AI, MIT-AI, MIT-ML, MIT-DMS</td><td class="n">5</td><td class="n">0</td><td class="n">2</td></tr>
+<tr><td><code>ncpp/hosts.c</code></td><td><code>/etc/host_status</code> path; the 256-entry host_tab → the 16 hnames entries</td><td class="n">19</td><td class="n">0</td><td class="n">78</td></tr>
+<tr><td><code>ncpp/reset/net_reset.s</code></td><td>alarm-style stub: <code>mov 4(r5),r0; sys net_reset</code> (sysent count is 0)</td><td class="n">4</td><td class="n">0</td><td class="n">4</td></tr>
+<tr><td><code>ncpp/reset/reset.c</code></td><td>pass the host number (<code>buf[6] &amp; 0377</code>), not a pointer</td><td class="n">1</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td><strong>21 files</strong></td><td></td><td class="n"><strong>194</strong></td><td class="n"><strong>2349</strong></td><td class="n"><strong>162</strong></td></tr>
+</table>
+
+<h3>Unix V6 — new source files written</h3>
+
+<table>
+<tr><th>file</th><th>purpose</th><th class="n">lines added</th></tr>
+<tr><td><code>ncpp/tel-s/hnumcvt.c</code></td><td>hnumcnv(): host number → name for svrtel (not on the tape; V6 libc has no sprintf)</td><td class="n">59</td></tr>
+<tr><td><code>/usr/net/hnconv.c</code></td><td>hnconv(): the same for tn, sndmsg, snd and mailer (also missing from the tape)</td><td class="n">71</td></tr>
+<tr><td><code>ncpp/ftp-s/dir.c</code></td><td>/bin/dir: the ls -l wrapper srvrftp execs for NLST/LIST (empty or <code>*</code> argument → “.”)</td><td class="n">10</td></tr>
+<tr><td><code>ncpp/ftp-u/bigftp.c</code></td><td>userftp.c with <code>#define termsize 8192</code> (one line differs)</td><td class="n">1502</td></tr>
+<tr><td><code>ncpp/ftp-s/cryptprobe.c</code></td><td>throw-away: prints crypt(“foo”) / crypt(“”) for the passwd hash</td><td class="n">5</td></tr>
+<tr><td><code>h/siteinfo.h</code></td><td>per host: <code>HOSTNAME</code> / <code>NETNUMBER</code> (HARVARD 137; ILLINOIS 12)</td><td class="n">2</td></tr>
+<tr><td><code>wkacc/configuration, c.c, l.s</code></td><td>the kernel config: rl dh acc ptyc; bdevsw/cdevsw tables; vectors (adapted from conf/ and green/)</td><td class="n">161</td></tr>
+<tr><td><strong>7 files</strong></td><td></td><td class="n"><strong>1810</strong></td></tr>
+</table>
+
+<h3>simh — the zoo’s open-simh (pdp11-imp), 16 files</h3>
+
+<table>
+<tr><th>file</th><th>purpose of change</th><th class="n">changed</th><th class="n">added</th><th class="n">deleted</th></tr>
+<tr><td><code>PDP11/pdp11_imp.c</code></td><td>new: the ACC LH-DH/11 device — Bruner’s pdp11_imp.c + imp_swab() + imp_udp_poll() + the multi-datagram receive</td><td class="n">0</td><td class="n">1173</td><td class="n">0</td></tr>
+<tr><td><code>PDP11/pdp11_defs.h</code></td><td>64 interrupts per BR: t_int_reqs, VEC_INT_BIT / VEC_BIT_SIZE, INT_V_IMPRX 32, IMPTX 33, the IMP defines</td><td class="n">66</td><td class="n">10</td><td class="n">0</td></tr>
+<tr><td><code>PDP11/pdp11_io.c</code></td><td>int_vec/int_ack[VEC_BIT_SIZE], t_int_reqs t, VEC_INT_BIT shift</td><td class="n">7</td><td class="n">2</td><td class="n">0</td></tr>
+<tr><td><code>PDP11/pdp11_io_lib.c</code></td><td>int_req externs → t_int_reqs / VEC_BIT_SIZE</td><td class="n">16</td><td class="n">3</td><td class="n">0</td></tr>
+<tr><td><code>PDP11/pdp11_cpu.c</code></td><td>int_req → t_int_reqs; the 64-bit BRDATAD IREQ register entry dropped</td><td class="n">1</td><td class="n">0</td><td class="n">1</td></tr>
+<tr><td><code>PDP11/pdp11_dmc.c, dup.c, dz.c, kmc.c, rh.c, rk.c, uc15.c, vt.c, ii.c</code></td><td>IREQ(HLVL) → t_int_reqs (9 files)</td><td class="n">10</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td><code>PDP11/pdp11_sys.c</code></td><td>register the imp device</td><td class="n">0</td><td class="n">2</td><td class="n">0</td></tr>
+<tr><td><code>makefile</code></td><td>pdp11_imp.c + H316/h316_udp.c, -DVM_IMPTIP -I ${H316D}</td><td class="n">1</td><td class="n">1</td><td class="n">0</td></tr>
+<tr><td><strong>16 files</strong></td><td></td><td class="n"><strong>101</strong></td><td class="n"><strong>1191</strong></td><td class="n"><strong>1</strong></td></tr>
+</table>
+
+<p>Not in the tables: <code>srvrtelnet</code> is the same svrtel.c compiled from a /tmp copy
+with <code>#define OLDTLNT</code> prepended — no tree change. On the disks but not code:
+<code>/usr/net/hnames</code>, the <code>/dev/net</code> and /dev/pty* nodes, the passwd line
+for <code>ftp</code>, the <code>1A-</code> /etc/ttys entry.</p>
 
 <p><small>Log started 28 December 2026. Tools and logs: <code>~/Documents/x5/pidp11/v6ncp/work/</code>
 (dumpfs.py, fsedit.py, rebuild_free.py, v6sim.py, build scripts, simh logs).</small></p>
