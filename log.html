@@ -898,6 +898,12 @@ sri-ai: &lt;SYSTEM&gt;HOST-NAME/DESCRIPTOR-FILE.TXT, 56 s; arpa hosts utah-20:
 stale; ELF still needs its install (arpa install elf).</p>
 
 <h2>33. The svrtel pty blocker: an abrupt client drop strands ttyA <span class="date">28 Dec 2026</span></h2>
+<p class="note"><strong>29 Dec — resolved, see §45:</strong> this “blocker” was a misreading.
+A killed client leaves “Sorry, no ptys” only for a ~10-second teardown window (ncpd’s 5 s
+check tick + netread’s 4 s lbolt sleep); a retry a few seconds later works. The <code>e -v
+-t -k</code> read of pty[0].t_state for a live session is 0o74, and the “all-zero” read was
+physical memory (§44).</p>
+
 
 <p>After the reboot the ordinary cycle is fine: connect (linux <code>ncp-telnet</code> or V6
 <code>telnet</code> from the ILLINOIS console), <code>login:</code>, <code>root</code>, shell, then
@@ -1360,12 +1366,11 @@ cleared; HARVARD’s kernel was rebuilt without the IMP:ldr printf debugging. Cl
 <code>v6ncp-zoo-harvard-20261228-clean.dsk</code> (with earlier milestone images in
 <code>backups/</code>).</p>
 
-<p>What is open: the svrtel pty blocker (§33). An abruptly killed client (<code>kill -9
-ncp-telnet</code>) leaves ttyA stranded: the NCP close itself completes, but every later
-connection — svrtel and srvrtelnet alike — answers “Sorry, no ptys” until <code>arpa
-down/up</code>. Only /dev/ptyA and /dev/ttyA exist although the kernel is built with NPTY 8.
-Next (the §34 list): add ptyB..H and their /etc/ttys lines, re-read pty[0].t_state with
-<code>e -v -t -k</code>, and find why no getty re-opens ttyA after an unclean drop.</p>
+<p>What is open: nothing from the pty question — the §33 “pty blocker” dissolved on 29 Dec.
+A killed client leaves “Sorry, no ptys” only for a ~10-second teardown window (ncpd’s 5 s
+tick + netread’s 4 s lbolt sleep) and a retry a little later works (§45). Only /dev/ptyA and
+/dev/ttyA exist although the kernel is built with NPTY 2 (§44) — more ptys only matter for
+genuinely concurrent sessions. The rest of the §34 list stands.</p>
 
 <h2>43. All changes to the original code <span class="date">29 Dec 2026</span></h2>
 
