@@ -17,6 +17,9 @@ HARVARD (host 137, IMP 9 slot 2) — run the NCP daemon
 `srvrtelnet` socket 1), the FTP server (`ftpsvr`/`srvrftp`, socket 3) and the
 user programs: `telnet`, `tn`, `ftp`, `sndmsg`/`mailer`/`msg`.
 
+(One of the two is a borrowed host slot: HARVARD historically was HARV-11, a
+PDP-11 user host, not a Unix V6 system — see `tests/README.md`.)
+
 End to end, through the hosts' own programs (`tests/v6nettest.py`, 12/12):
 
 - telnet, FTP and mail between the two V6 hosts, both directions
@@ -97,21 +100,11 @@ images are in `backups/` too (the 28 Dec pair: `…-20261228-clean.dsk`).
 - `EXPLORATION.md` — early survey notes: sources, drivers, simh.
 - `leads/` — reference snippets (jdbruner's ncp-branch files, illum/H316 headers).
 - `tests/` — `v6nettest.py`, its README, the saved transcripts.
-- `work/`
-  - `nosc-src/` — the Illinois/NOSC V6 source tree, cleaned and patched
-    (kernel drivers `ncpk/`, daemon `ncpd/`, user programs `ncpp/`).
-  - `vanilla-sys/` — pristine V6 reference sources (extracted from the base disk).
-  - `wkacc/` — kernel build config: `configuration` (`rl dh acc ptyc`), `c.c`, `l.s`.
-  - `*.py` — build/analysis tooling: `dumpfs.py` (V6 file system reader),
-    `fsedit.py` (writer), `rebuild_free.py` (free-list repair), `build_fresh.py`
-    (rebuild the disk from the base), `v6sim.py` (pexpect driver), etc.
-  - `open-simh-imp-port.patch` — simh side: the ACC LH-DH/11 device
-    (`pdp11_imp.c` with the IMP-ready poll and the LH-DH/11 byte swap) plus the
-    32-interrupts-per-BR port, applied on top of open-simh `87eb7d5e`.
-  - `pdp11_imp_test.ini` — simh device tests for the IMP interface.
-  - `imp49/imp49_v6host.simh` — H316 IMP 49 config with host slot 1 attached.
-  - `pwb1_c0`, `pwb1_c1`, `pwb1_c2` — PWB 1.0 compiler binaries (TUHS).
-  - `zoo-disks-*.sha256` — hashes of the zoo disk snapshots.
+- `work/` — the workshop: the patched source tree, the disk-image tools, the
+  kernel build config and the simh patches. Detailed map and tool usage:
+  [`work/README.md`](work/README.md) — `dumpfs.py`, `fsedit.py`, `addfile.py`,
+  `rebuild_free.py`, `v6sim.py`, `build_fresh.py`, `nosc-src/`, `wkacc/`,
+  `vanilla-sys/`, `simh/`, `pwb1_c0..c2`, `pdp11_imp_test.ini` …
 
 ## Not in the repo (kept locally, too large / generated)
 

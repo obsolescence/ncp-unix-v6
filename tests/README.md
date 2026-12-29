@@ -4,6 +4,18 @@
 telnet, FTP and mail, from a V6 host to another V6 host and to BBN-TENEX, and
 the other way round.
 
+## A note on the host names
+
+Two V6 hosts are needed for the V6↔V6 checks. The zoo's single profile had
+one V6 node — ILLINOIS (host 12, IMP 12 host 0) — and a spare PDP-11 host
+slot, HARVARD (host 137 = IMP 9 host 2). So for the tests HARVARD is borrowed
+and treated as a Unix V6 host: a second copy of the same V6 disk image sits
+there. It was not one historically — the host tables of the day (RFC 597)
+list IMP 9 host 2 as HARV-11, a PDP-11 user host (and IMP 12 host 0 as
+ILL-CAC, an ANTS PDP-11/20). The names are just the zoo's slots for the test
+bed; the two disks are the same V6 system (HARVARD's /etc/passwd also has the
+FTP/FOO login the TENEX checks need).
+
 ## Prerequisites
 
 The zoo up with ILLINOIS, HARVARD and BBN-TENEX (the IMPs on their path):
