@@ -31,13 +31,14 @@ simulated PDP-11, and get it talking to an IMP. <strong>Not TCP</strong> — the
 (the ACC device) in simh, and the arpanet-zoo simulated IMP.
 Work directory: <code>~/Documents/x5/pidp11/v6ncp/</code>.</p>
 
-<p class="status"><strong>Current state (28 Dec 2026):</strong> Unix V6 with the NOSC/Illinois NCP is
+<p class="status"><strong>Current state (29 Dec 2026):</strong> Unix V6 with the NOSC/Illinois NCP is
 on the arpanet-zoo: ILLINOIS (host 12) and HARVARD (host 137) run on the new v6 cage, the NCP
 daemon drives the emulated ACC LH-DH/11, and V6 talks to a linux-ncp peer (telnet client and
 svrtel server), to the other V6 host (telnet and FTP both ways), and to BBN-TENEX (its User
 Telnet and User FTP). The pad error that stopped large transfers was found and fixed in the
-simh IMP device (§23). Open problem: an abruptly killed telnet client strands ptyA, and
-with only ptyA/ttyA in /dev every later connection says “Sorry, no ptys” until a reboot (§33).
+simh IMP device (§23). The “pty blocker” of §33 was looked at today and dissolved: a killed
+client leaves “Sorry, no ptys” only for a ~10-second teardown window — a retry a little
+later works (§45).
 Code and tools: <a href="https://github.com/obsolescence/ncp-unix-v6">github.com/obsolescence/ncp-unix-v6</a> (private).
 A plain-language recap of the first day’s work, from the disk image up, closes the log (§35–§42).</p>
 
@@ -929,9 +930,9 @@ numbering, not a memory shortage).</p>
 
 <h2>34. Next steps</h2>
 <ol>
-<li><strong>The svrtel pty blocker (§33)</strong> — carry on: add ptyB..H / ttyB..H + the
-/etc/ttys lines; re-read the pty t_state with <code>e -v -t -k</code>; find why no getty
-re-opens ttyA after an abrupt client drop.</li>
+<li><strong>The svrtel pty “blocker” is closed</strong> (§45) — it was a ~10-second
+teardown window, not a leak: nothing to fix. Optional only: ptyB..H / tty lines if genuinely
+concurrent sessions ever matter (NPTY is 2, §44).</li>
 <li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third V6 host wanted, but later,
 once the disk images are final: a v6 cage node UCSB meant for other profiles (it does not
 belong in the single profile), with its disk, /usr/net/hnames and /dev/net nodes, then
@@ -1495,6 +1496,70 @@ table. Two or three examines decide branch 1 or branch 2.</p>
 <p>Aside: <code>ps</code> prints “No mem” because /dev/mem is major 8 while mem is cdevsw
 entry 3 in our config and nchrdev is 8 — a wrong device node, not a kernel fault; fixing the
 node may give us the V6’s own ps again.</p>
+
+<h2>45. The pty “blocker” dissolves: a ten-second window, not a leak <span class="date">29 Dec 2026</span></h2>
+
+<p>Following the plan of §44 with the small zoo setup: ILLINOIS and HARVARD plus the IMPs on
+their path (4, 12, 6, 31, 5, 9), one TENEX on IMP 49 — and, once it was clear the test
+needed a client we can kill at will, LINUX (ncpd only) on the same IMP 49. The TENEX was
+tried first and not needed in the end.</p>
+
+<p><strong>Baseline.</strong> From the ILLINOIS console, <code>/usr/bin/telnet HARVARD</code>
+→ <code>login:</code> → root → shell → <code>echo</code> → <code>^bye</code>; twice. HARVARD
+logs <code>connection on ttyA.</code> each time — the ordinary cycle is healthy.</p>
+
+<p><strong>TENEX as the client.</strong> Its tty line (port 12349): LOGIN GUEST SECRET 1,
+<code>TELNET</code>, <code>conn 211 27</code> → <code>login:</code> → ROOT → shell. ^C is
+passed through to the V6 (the login shell ignores it). ^Z is TENEX telnet’s escape: a
+<code>#</code> command prompt where <code>list.connections</code> works — but after any
+command the program goes back to connected mode, and the next words go to the V6 shell
+(which answers “: not found” — that was the “DISCONNECT: NOT FOUND” we puzzled over). To
+disconnect: ^Z, then <code>disconnect</code> as the first word. That closed the connection
+cleanly and ptyA came back.</p>
+
+<p><strong>The state of a live pty.</strong> With a session on ttyA,
+<code>e -v -t -k 136240-136276</code> reads <code>t_state</code> = 0o74 (ISOPEN|SSTART|
+CARR_ON|BUSY), <code>t_pgrp</code> = 0o2403, <code>t_addr</code> = 0o102576 — a session
+fully in use. The proc table (<code>_proc</code> = 0o114052) showed the login (pid 1795)
+asleep at wchan 0o136240 = &amp;pty[0].t_canq. So the addresses and the decode are right,
+and this is what “busy” looks like.</p>
+
+<p><strong>The kill tests.</strong> linux <code>ncp-telnet -c 137</code> (through the LINUX
+host’s ncpd):</p>
+<ol>
+<li>kill -9 all three ncp-telnet processes at the shell prompt → ncpd “The applications of
+connection 1 have gone: closing it” → CLS ×2 → “Connection 1 confirmed closed” ×2 → the
+next connection ~8 s later: <code>login:</code> — works.</li>
+<li>the same at the <code>login:</code> prompt → same sequence → works.</li>
+<li>exactly the §33 procedure: kill only the main ncp-telnet process, retry 3 s later —
+<strong>“Sorry, no ptys”</strong>, the very thing seen yesterday — and retry ~30 s later:
+<code>login:</code>, works fine.</li>
+</ol>
+
+<p><strong>Why.</strong> The V6 does not tear the session down at once; three timers sit
+between the kill and a free pty:</p>
+<ol>
+<li>linux ncpd notices a dead application only on its 5-second
+<code>check_applications</code> tick → sends CLS;</li>
+<li>on the V6 the waiting <code>netread</code> (<code>ncpk/nrdwr.c</code>) sees
+<code>n_open</code> clear, then sleeps once more on the clock — <code>sleep(&amp;lbolt,NETPRI)</code>,
+4 seconds, “wait for data still trickling in even though conn closed” — before returning
+EBADF;</li>
+<li>then telrcv exits (killing telxmt), <code>ptcclose</code> clears CARR_ON|BUSY, the
+SIGHUP/EOF kills login or shell, <code>ptsclose</code> runs, init re-forks getty,
+<code>ptsopen</code> sets WOPEN|SSTART again.</li>
+</ol>
+
+<p>Only after all that can <code>ptcopen</code> succeed again. Until then a new connection
+finds the old master still open (BUSY) → ENXIO → “Sorry, no ptys”. So the “blocker” is a
+window of about 5 + 4 = 9 seconds (plus the accounting), not a stranded pty. Yesterday’s
+retry came 3 s after the kill, inside the window, and was not repeated later — hence
+“reproduced twice” and “until arpa down/up”. (A clean disconnect also passes the same 4 s
+netread wait; it was just retried later.)</p>
+
+<p>So there is nothing to fix: no ptyB..H nodes needed (NPTY is 2 anyway — §44 — and ptyA
+is the only one with a device node), no init bug, no kernel patch. A retry a few seconds
+after an abruptly killed client works.</p>
 
 <p><small>Log started 28 December 2026. Tools and logs: <code>~/Documents/x5/pidp11/v6ncp/work/</code>
 (dumpfs.py, fsedit.py, rebuild_free.py, v6sim.py, build scripts, simh logs).</small></p>
