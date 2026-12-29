@@ -98,5 +98,5 @@ shows the pattern it matched (`[wait '...': ok]`, or `TIMEOUT`).
 
 ## Result
 
-2026-12-29: 12/12 pass, 5 min 33 s — see log.html §46 and
+2026-12-29: 12/12 pass, 5 min 31 s — see log.html §46 and
 `tests/logs/20261229-171740/`.
