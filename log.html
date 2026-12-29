@@ -1439,6 +1439,63 @@ with <code>#define OLDTLNT</code> prepended — no tree change. On the disks but
 <code>/usr/net/hnames</code>, the <code>/dev/net</code> and /dev/pty* nodes, the passwd line
 for <code>ftp</code>, the <code>1A-</code> /etc/ttys entry.</p>
 
+<h2>44. The pty blocker: what we know, and how to look <span class="date">29 Dec 2026</span></h2>
+
+<p><em>Thinking out loud before touching anything: the state of the pty problem, and the
+measurement that would settle it.</em></p>
+
+<p>Adding ptyB..H would only postpone the problem: eight aborted clients instead of one. And
+the note in §33 that the kernel was built with NPTY 8 was wrong: <code>h/param.h</code> says
+<code>#define NPTY 2</code> (ptyA and ptyB; the 8 in <code>dmr/pty.c</code> is only the
+<code>#ifndef</code> fallback, which never applies). So even the band-aid means NPTY 2 → 8
+plus the nodes and /etc/ttys lines.</p>
+
+<p>And the premise “the pty struct ends up zeroed” is not established. Both readings behind it
+were wrong:</p>
+<ul>
+<li>the address: the symbol parser read the value from the wrong byte of the 12-byte symbol
+entry (the value is at e[10:12]; e[9:11] gives the value shifted left 8 — that is how
+<code>_end</code> came out 0o75000 instead of 0o136572, and <code>_pty</code> 0o120000 instead
+of 0o136240). Re-parsed from <code>rlnew</code>: <code>_pty</code> = 0o136240,
+<code>_proc</code> = 0o114052, <code>_u</code> = 0o140000, <code>_end</code> = 0o136572.</li>
+<li>the address space: a plain simh examine is physical; kernel data needs
+<code>e -v -t -k</code>. The all-zero read was empty physical memory at 0o120000.</li>
+</ul>
+
+<p>What is actually known is narrow: after an aborted client, <code>open("/dev/ptyA")</code>
+fails — ptcopen returned ENXIO. With minor 0 &lt; NPTY that happens for exactly two
+reasons:</p>
+<ol>
+<li><code>t_state &amp; BUSY</code> — the controller side is still held (the connection’s
+svrtel processes did not exit, or a reference leaked);</li>
+<li><code>(t_state &amp; (ISOPEN|WOPEN)) == 0</code> — nobody is opening the slave: no getty
+waiting.</li>
+</ol>
+
+<p>What each possible <code>t_state</code> would mean (struct tty: t_state +0o22, t_pgrp +0o26,
+t_addr +0o14, t_canq.c_cc +0, t_outq.c_cc +6; pty[0] is at 0o136240, so t_state is 0o136262):</p>
+<table>
+<tr><th>t_state</th><th>would mean</th></tr>
+<tr><td><code>0o60</code></td><td>CARR_ON|BUSY — branch 1: the connection’s telrcv/telxmt never went away</td></tr>
+<tr><td><code>0o12</code></td><td>WOPEN|SSTART — a getty is waiting in ptsopen … then ptcopen would succeed (a contradiction to chase)</td></tr>
+<tr><td><code>0o4</code></td><td>ISOPEN — a slave is still open (a live login/shell); ptcopen would also succeed</td></tr>
+<tr><td><code>0</code></td><td>nothing at all — no shell and no getty: the init/getty side</td></tr>
+</table>
+
+<p>The process table is readable the same way: <code>proc[]</code> at 0o114052, 35 entries of
+26 bytes — p_stat +2, p_pri +4, p_sig +5, p_pgrp +10, p_pid +12, p_ppid +14, p_wchan +20. A
+getty asleep in ptsopen sleeps on &amp;tp→t_addr = 0o136254; a shell asleep in read on
+&amp;tp→t_canq = 0o136240. One look at p_wchan says who waits where.</p>
+
+<p>The exploration: bring up only ILLINOIS and HARVARD with the IMPs on their path
+(12–6–31–5–9) and one TENEX; reproduce the abort; at the HARVARD console break to
+<code>sim&gt;</code> with ^E and read <code>e -v -t -k 136262</code> (octal) — then the proc
+table. Two or three examines decide branch 1 or branch 2.</p>
+
+<p>Aside: <code>ps</code> prints “No mem” because /dev/mem is major 8 while mem is cdevsw
+entry 3 in our config and nchrdev is 8 — a wrong device node, not a kernel fault; fixing the
+node may give us the V6’s own ps again.</p>
+
 <p><small>Log started 28 December 2026. Tools and logs: <code>~/Documents/x5/pidp11/v6ncp/work/</code>
 (dumpfs.py, fsedit.py, rebuild_free.py, v6sim.py, build scripts, simh logs).</small></p>
 
