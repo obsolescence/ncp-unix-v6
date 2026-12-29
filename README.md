@@ -39,10 +39,13 @@ be configured (more pty/tty nodes and a larger NPTY), but that is not done.
 
 ## Accounts
 
-- `root` — no password (the console is already logged in as root)
+Two user login options — the passwordless root is deliberate:
+
+- `root` — no password; the console is already logged in as root
 - `guest` / `guest` — uid 4, home `/usr/guest`; the visitor login (`%` prompt)
-- `ftp` / `foo` — the FTP server's login (uid 0)
-- `FTP` / `FOO` — the same, uppercase (TENEX upcases its input)
+
+For FTP: `ftp` / `foo` (uid 0), and `FTP` / `FOO` for the TENEX-upcased login
+(HARVARD only).
 
 ## Quick start
 
