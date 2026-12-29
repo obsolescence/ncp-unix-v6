@@ -1,0 +1,100 @@
+=== v6-tenex-ftp : FTP ILLINOIS -> BBN-TENEX
+=== 2026-12-29 18:01:36
+
+===== console ILLINOIS =====
+
+<<< \r
+
+# 
+[wait '\\n# ': ok]
+
+<<< echo V6FTP-175829 > pu175829.txt\r
+echo V6FTP-175829 > pu175829.txt
+# 
+[wait '\\n# ': ok]
+
+<<< /usr/bin/ftp BBN-TENEX\r
+/usr/bin/ftp BBN-TENEX
+Attempting Connection to BBN-TENEX
+Connection Open
+300 BBN-TENEX FTP Server
+[wait '300 BBN-TENEX FTP Server': ok]
+
+<<< user guest\r
+ 1.43.0.0 - at MON 29-DEC-75 12:01-EST
+user guest
+330
+[wait '330': ok]
+
+<<< pass secret\r
+ User name accepted. Password, please.
+pass secret
+331
+[wait '331': ok]
+
+<<< acct 1\r
+ Password OK, Account please.
+acct 1
+230
+[wait '230': ok]
+
+<<< put\r
+ Login completed.
+put
+ Local File Name:
+[wait 'Local File Name:': ok]
+
+<<< pu175829.txt\r
+ pu175829.txt
+ Foreign File Name:
+[wait 'Foreign File Name:': ok]
+
+<<< TENPT175829.TXT\r
+ TENPT175829.TXT
+255 SOCK 3276801538
+250 Store of <GUEST>TENPT175829.TXT;1;P777752;A1, ASCII type, started.
+L bytes transfered over a period of L seconds (L baud)
+252
+[wait '252': ok]
+
+<<< get\r
+ Transfer completed.
+get
+ Local File Name:
+[wait 'Local File Name:': ok]
+
+<<< gb175829.txt\r
+ gb175829.txt
+ Foreign File Name:
+[wait 'Foreign File Name:': ok]
+
+<<< TENPT175829.TXT\r
+ TENPT175829.TXT
+255 SOCK 3276801539
+250 ASCII retrieve of <GUEST>TENPT175829.TXT;1 started.
+252
+[wait '252': ok]
+
+<<< bye\r
+ Transfer completed.
+bye
+# 
+[wait '\\n# ': ok]
+
+<<< cat gb175829.txt\r
+231 BYE command received.
+First byte of data received
+L bytes transfered over a period of L seconds (L baud)
+cat gb175829.txt
+V6FTP-175829
+[wait 'V6FTP-175829': ok]
+
+# 
+[wait '\\n# ': ok]
+
+<<< rm gb175829.txt pu175829.txt\r
+rm gb175829.txt pu175829.txt
+# 
+[wait '\\n# ': ok]
+
+=== RESULT: PASS

@@ -39,7 +39,7 @@ One line PASS / FAIL per test; exit status 0 when all pass.
 | `v6-v6-mail-h-i` | the same HARVARD → ILLINOIS |
 | `v6-tenex-telnet` | ILLINOIS: `/usr/bin/telnet BBN-TENEX` → EXEC banner → `LOGIN GUEST SECRET 1` → `SYSTAT` → `^bye` |
 | `tenex-v6-telnet` | TENEX tty: `TELNET` → `conn 211 27` → V6 `login:` → `ROOT` → `ls` → `^Z`, `disconnect`, `quit` |
-| `v6-tenex-ftp` | ILLINOIS: `/usr/bin/ftp BBN-TENEX` → `user guest`, `pass secret`, `acct 1` → `get PASS2.TXT` → `put` (fetched back to check) → `bye` |
+| `v6-tenex-ftp` | ILLINOIS: `/usr/bin/ftp BBN-TENEX` → `user guest`, `pass secret`, `acct 1` → `put` a file, `get` it back (content checked) → `bye` |
 | `tenex-v6-ftp` | TENEX tty: `FTP` → `CONNECT 211` → `LOGIN ftp foo` → `GET PASSC.TXT` → `SEND` → file checked on HARVARD |
 | `v6-tenex-mail` | ILLINOIS: `sndmsg guest@BBN-TENEX` → mailer ack → TENEX `READMAIL` shows the subject |
 | `tenex-v6-mail` | TENEX: `SNDMSG root@HARVARD` → `ok` → HARVARD `cat /.mail` has the subject |

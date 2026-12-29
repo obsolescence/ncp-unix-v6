@@ -11,7 +11,7 @@ Twelve checks, driven through the hosts' own programs:
   v6-v6-mail-h-i     HARVARD -> ILLINOIS  the same the other way
   v6-tenex-telnet    ILLINOIS -> BBN-TENEX  /usr/bin/telnet BBN-TENEX: LOGIN, SYSTAT, ^bye
   tenex-v6-telnet    BBN-TENEX -> HARVARD   TENEX User Telnet 3.5: conn 211 27, ROOT, ls
-  v6-tenex-ftp       ILLINOIS -> BBN-TENEX  /usr/bin/ftp: guest/secret/1, get, put
+  v6-tenex-ftp       ILLINOIS -> BBN-TENEX  /usr/bin/ftp: guest/secret/1, put a file, get it back
   tenex-v6-ftp       BBN-TENEX -> HARVARD   TENEX User FTP 1.22: GET, SEND
   v6-tenex-mail      ILLINOIS -> BBN-TENEX  sndmsg guest@BBN-TENEX; READMAIL sees it
   tenex-v6-mail      BBN-TENEX -> HARVARD   TENEX SNDMSG root@HARVARD; /.mail has it
@@ -404,13 +404,6 @@ def t_v6_tenex_ftp(f):
     d.send('acct 1\r')
     need(d.wait(r'230', 30), 'no 230 after acct')
     d.quiet()
-    d.send('get\r')
-    need(d.wait(r'Local File Name:', 20), 'no Local File Name:')
-    d.send('gt%s.txt\r' % TAG)
-    need(d.wait(r'Foreign File Name:', 20), 'no Foreign File Name:')
-    d.send('PASS2.TXT\r')
-    need(d.wait(r'252', 60), 'no 252 (get from TENEX)')
-    d.quiet()
     d.send('put\r')
     need(d.wait(r'Local File Name:', 20), 'no Local File Name: (put)')
     d.send('pu%s.txt\r' % TAG)
@@ -428,15 +421,11 @@ def t_v6_tenex_ftp(f):
     d.send('bye\r')
     need(d.wait(r'\n# ', 30), 'no prompt after bye')
     d.quiet(2.0)
-    d.send('cat gt%s.txt\r' % TAG)
-    need(d.wait(r'root::0:3', 30), 'PASS2.TXT did not look like the passwd copy')
+    d.send('cat gb%s.txt\r' % TAG)
+    need(d.wait(r'V6FTP-%s' % TAG, 30), 'the file did not come back as it went')
     d.quiet()
     need(d.wait(r'\n# ', 20), 'no prompt after cat')
-    d.send('cat gb%s.txt\r' % TAG)
-    need(d.wait(r'V6FTP-%s' % TAG, 30), 'the put got back wrong')
-    d.quiet()
-    need(d.wait(r'\n# ', 20), 'no prompt after cat (2)')
-    d.send('rm gt%s.txt gb%s.txt pu%s.txt\r' % (TAG, TAG, TAG))
+    d.send('rm gb%s.txt pu%s.txt\r' % (TAG, TAG))
     need(d.wait(r'\n# ', 20), 'no prompt after rm')
     d.quiet()
 

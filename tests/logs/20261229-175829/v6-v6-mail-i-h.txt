@@ -1,0 +1,127 @@
+=== v6-v6-mail-i-h : mail ILLINOIS -> HARVARD
+=== 2026-12-29 18:00:10
+
+===== console ILLINOIS =====
+
+<<< \r
+
+# 
+[wait '\\n# ': ok]
+[mailer already running on ILLINOIS]
+
+<<< /bin/sndmsg\r
+/bin/sndmsg
+To: 
+[wait 'To: ': ok]
+
+<<< root@HARVARD\r
+root@HARVARD
+cc: 
+[wait 'cc: ': ok]
+
+<<< \r
+
+Subject: 
+[wait 'Subject: ': ok]
+
+<<< V6 MAIL 175829\r
+V6 MAIL 175829
+Type letter:
+[wait 'Type letter:': ok]
+
+<<< test 175829 from ILLINOIS\r
+
+<<< ^D
+
+-----
+test 175829 from ILLINOIS
+^D-----
+root@HARVARD -- queued
+[wait 'queued': ok]
+
+# Jan  1 97:85:92 Mailer: Mail in 00008F180B6F00 for root at HARVARD
+Jan  1 97:85:92 Mailer: 300 NOSC-SDL Unix Server FTP -- Hello!
+Jan  1 97:85:92 Mailer: 350 Enter Mail, end by a line with only '.'
+Jan  1 97:85:93 Mailer: 256 Mail Delivered
+[wait '256 Mail (completed successfully|Delivered)': ok]
+
+===== console HARVARD =====
+
+<<< \r
+
+  [you have new mail]
+# 
+[wait '\\n# ': ok]
+
+<<< cat /.mail\r
+cat /.mail
+
+Date:  1 Jan 1970 at 9687-PST
+From: ftp at ILLINOIS
+Subject: V6 MAIL 165938
+To: root at HARVARD
+
+test 165938 from ILLINOIS
+-------
+
+
+Date:  1 Jan 1970 at 9692-PST
+From: ftp at ILLINOIS
+Subject: V6 MAIL 170716
+To: root at HARVARD
+
+70716 from ILLINOIS
+-------
+
+
+Date: 29 DEC 1975 1111-EST
+From: GUEST at BBN-TENEX
+Subject: TENEX MAIL 171122
+To:   ROOT at HARVARD
+
+FROM TENEX 171122
+-------
+
+
+Date:  1 Jan 1970 at 9698-PST
+From: ftp at ILLINOIS
+Subject: V6 MAIL 171157
+To: root at HARVARD
+
+1157 from ILLINOIS
+-------
+
+
+Date: 29 DEC 1975 1117-EST
+From: GUEST at BBN-TENEX
+Subject: TENEX MAIL 171157
+To:   ROOT at HARVARD
+
+FROM TENEX 171157
+-------
+
+
+Date:  1 Jan 1970 at 9744-PST
+From: ftp at ILLINOIS
+Subject: V6 MAIL 171740
+To: root at HARVARD
+
+1740 from ILLINOIS
+-------
+
+
+Date: 29 DEC 1975 1122-EST
+From: GUEST at BBN-TENEX
+Subject: TENEX MAIL 171740
+To:   ROOT at HARVARD
+
+FROM TENEX 171740
+-------
+
+
+Date:  1 Jan 1970 at 9785-PST
+From: ftp at ILLINOIS
+Subject: V6 MAIL 175829
+[wait 'V6\\ MAIL\\ 175829': ok]
+
+=== RESULT: PASS

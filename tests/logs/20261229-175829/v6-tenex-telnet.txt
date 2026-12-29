@@ -1,0 +1,61 @@
+=== v6-tenex-telnet : telnet ILLINOIS -> BBN-TENEX
+=== 2026-12-29 18:00:52
+
+===== console ILLINOIS =====
+
+<<< \r
+
+# 
+[wait '\\n# ': ok]
+
+<<< /usr/bin/telnet BBN-TENEX\r
+/usr/bin/telnet BBN-TENEX
+Attempting Connection to BBN-TENEX
+ Connection open
+[wait 'Connection open': ok]
+
+
+ BBN-TENEX 1.34.0, BBN-SYSTEM-C (KA10 EMULATOR, SA-10) EXEC 1.54
+[wait 'EXEC 1\\.54': ok]
+
+<<< LOGIN GUEST SECRET 1\r
+
+@LOGIN GUEST  1
+ JOB 2 ON TTY
+[wait 'JOB \\d+ ON TTY': ok]
+11 29-DEC-75 12:00
+ PREVIOUS LOGIN: 29-DEC-75 11:19
+ [JOBS 1, 3(DET), 4(DET), 5(DET) ALSO LOGGED IN UNDER GUEST]
+
+@
+[wait '\\n@': ok]
+
+<<< SYSTAT\r
+SYSTAT
+ TENEX UP
+[wait 'TENEX UP': ok]
+ 1:35:20  6 JOBS
+ LOAD AV  0.03  0.01  0.01
+
+ JOB TTY  USER      SUBSYS
+ 3   DET  GUEST     EXEC
+ 4   DET  GUEST     EXEC
+ 5   DET  GUEST     EXEC
+ 1   1    GUEST     EXEC
+ 2   11   GUEST     EXEC
+ 0   DET  SYSTEM    SYSJOB
+
+@
+[wait '\\n@': ok]
+
+<<< ^bye\r
+^bye
+# 
+[wait '\\n# ': ok]
+
+<<< echo BACK-175829\r
+echo BACK-175829
+BACK-175829
+[wait '\\nBACK-175829\\r': ok]
+
+=== RESULT: PASS

@@ -39,7 +39,9 @@ Telnet and User FTP). The pad error that stopped large transfers was found and f
 simh IMP device (§23). The “pty blocker” of §33 was looked at today and dissolved: a killed
 client leaves “Sorry, no ptys” only for a ~10-second teardown window — a retry a little
 later works (§45). The acceptance tests — twelve checks of telnet, FTP and mail, V6↔V6 and
-V6↔TENEX — are <code>tests/v6nettest.py</code>: 12/12 (§46).
+V6↔TENEX — are <code>tests/v6nettest.py</code>: 12/12 (§46). Clean final images:
+<code>backups/v6ncp-zoo-*-20261229-clean.dsk</code>; the README and the zoo’s v6 cage
+page are up to date (§47).
 Code and tools: <a href="https://github.com/obsolescence/ncp-unix-v6">github.com/obsolescence/ncp-unix-v6</a> (private).
 A plain-language recap of the first day’s work, from the disk image up, closes the log (§35–§42).</p>
 
@@ -1622,6 +1624,42 @@ consume only up to its match (an early flush ate the <code>login:</code> prompt 
 with <code>Connection open</code>). The mailer is not started by the cage: the tests start
 <code>/usr/net/etc/mailer 5 3 1 &amp;</code> on a host whose console has no Mailer banner
 yet.</p>
+
+<h2>47. After the acceptance test: final images, docs, the last interop checks <span class="date">29 Dec 2026</span></h2>
+
+<p><strong>The disks, cleaned for a final image.</strong> After the test runs both V6 disks carried
+debris (ILLINOIS: TGET.TXT, UP2.TXT, core, gf/gb/gt/pu/up files from the runs, .mail; HARVARD:
+PASSC.TXT, core, up165938.2, .mail and the 28 Dec test files). All removed, .mail included.
+Two things to know when looking at the image with <code>dumpfs</code>: V6 keeps unlinked
+directory entries in its buffer cache until <code>sync</code> (the disk file shows them until
+then), and a deleted entry keeps its old name bytes beside an inode number of 0 — <code>ls</code>
+skips those, a naive listing must skip <code>ino == 0</code> too. <code>icheck</code> then said
+“missing 44” on ILLINOIS → <code>icheck -s</code> rebuilt the free list; both disks now:
+<code>icheck</code> 6789 free (ILLINOIS) / 6808 (HARVARD), <code>dcheck</code> silent.
+Snapshot: <code>backups/v6ncp-zoo-illinois-20261229-clean.dsk</code>,
+<code>…-harvard-…</code>; hashes <code>work/zoo-disks-20261229.sha256</code>.</p>
+
+<p><strong>Docs.</strong> README.md rewritten as the quick start for the present state (what
+works, the zoo commands, the tests, the images, layout); the zoo’s cage page
+(<code>arpanet-zoo/cages/v6/README.md</code>) got a “What works” section, the mailer note
+(the cage does not start <code>mailer</code>) and the clean image pointer.</p>
+
+<p><strong>Test suite.</strong> <code>v6-tenex-ftp</code> no longer depends on a file left on
+TENEX from yesterday (<code>PASS2.TXT</code>): it puts its own file and gets it back (content
+checked). Re-run: 12/12, logs <code>20261229-175829</code>.</p>
+
+<p><strong>The last interop checks.</strong> V6 → TOPS-20AN (UTAH-20): <code>/usr/bin/telnet
+UTAH-20</code> → “TOPS-20AN SMALL SYSTEM, TOPS-20AN Monitor 4(3247)”, <code>@</code> →
+<code>LOGIN GUEST SECRET</code> → “Job 5 on TTY132” → <code>SYSTAT</code> shows the job with
+<code>(ILLINOIS)</code> → LOGOUT, <code>^bye</code>. Works. V6 → SU-AI (WAITS): still refused —
+new telnet “Host is Unavailable” (the <code>open()</code> itself fails), tn “Can’t connect to
+host … Host SU-AI is Dead”; nothing on the SU-AI console at the try, so WAITS’s NCP
+refuses it before LISTNR sees it. linux ncp-ftp: the zoo’s own checks pass against TENEX
+(<code>linux-ftp-bbn-tenex</code>) and ITS (<code>linux-ftp-mit-dms</code>) — the RFC-following
+client side is fine; only the V6 server’s socket numbering differs (§17).</p>
+
+<p>For those checks in the single profile: <code>arpa up imp16 imp11 utah-20 mit-dms mit-ai
+su-ai</code> was needed (SU-AI’s path is IMP 16 → IMP 11).</p>
 
 <p><small>Log started 28 December 2026. Tools and logs: <code>~/Documents/x5/pidp11/v6ncp/work/</code>
 (dumpfs.py, fsedit.py, rebuild_free.py, v6sim.py, build scripts, simh logs).</small></p>
