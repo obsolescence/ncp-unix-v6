@@ -1,0 +1,4 @@
+v6nettest 2026-12-29 17:11:22  (tag 171122)
+zoo /home/x/Documents/x5/arpanet2/arpanet-zoo
+
+PASS tenex-v6-mail      mail BBN-TENEX -> HARVARD                                   30.0 s

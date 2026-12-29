@@ -1,0 +1,79 @@
+=== v6-v6-mail-h-i : mail HARVARD -> ILLINOIS
+=== 2026-12-29 17:07:31
+
+===== console HARVARD =====
+
+<<< \r
+
+# 
+[wait '\\n# ': ok]
+
+<<< /usr/net/etc/mailer 5 3 1 &\r
+/usr/net/etc/mailer 5 3 1 &
+9994
+# Jan  1 96:88:87 Mailer: Sleep time
+[wait 'Mailer: Sleep time': ok]
+
+<<< /bin/sndmsg\r
+ = 5, Bypass = 3
+/bin/sndmsg
+To: 
+[wait 'To: ': ok]
+
+<<< root@ILLINOIS\r
+root@ILLINOIS
+cc: 
+[wait 'cc: ': ok]
+
+<<< \r
+
+Subject: 
+[wait 'Subject: ': ok]
+
+<<< V6 MAIL 170716\r
+V6 MAIL 170716
+Type letter:
+[wait 'Type letter:': ok]
+
+<<< test 170716 from HARVARD\r
+
+<<< ^D
+
+-----
+test 170716 from HARVARD
+^D-----
+root@ILLINOIS -- queued
+[wait 'queued': ok]
+
+# Jan  1 96:88:92 Mailer: Mail in 0000370B0B1200 for root at ILLINOIS
+Jan  1 96:88:92 Mailer: 300 NOSC-SDL Unix Server FTP -- Hello!
+Jan  1 96:88:92 Mailer: 350 Enter Mail, end by a line with only '.'
+Jan  1 96:88:93 Mailer: 256 Mail Delivered
+[wait '256 Mail (completed successfully|Delivered)': ok]
+
+===== console ILLINOIS =====
+
+<<< \r
+
+  [you have new mail]
+# 
+[wait '\\n# ': ok]
+
+<<< cat /.mail\r
+cat /.mail
+
+Date:  1 Jan 1970 at 9650-PST
+From: ftp at HARVARD
+Subject: net mail test one
+To: root at ILLINOIS
+
+hello illinois, first network mail.
+-------
+
+
+Date:  1 Jan 1970 at 9688-PST
+From: ftp at HARVARD
+Subject: V6 MAIL 170716
+[wait 'V6\\ MAIL\\ 170716': ok]
+
+=== RESULT: PASS

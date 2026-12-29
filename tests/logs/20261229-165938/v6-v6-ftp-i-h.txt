@@ -1,0 +1,107 @@
+=== v6-v6-ftp-i-h : FTP ILLINOIS -> HARVARD: get /etc/passwd, put a file
+=== 2026-12-29 17:00:40
+
+===== console ILLINOIS =====
+
+<<< \r
+
+# [wait '\\n# ': ok]
+
+<<< /usr/bin/ftp HARVARD\r
+/usr/bin/ftp HARVARD
+Attempting Connection to HARVARD
+Connection Open
+300 NOSC-SDL Unix Server FTP -- Hello![wait '300 ': ok]
+
+<<< user ftp\r
+
+user ftp
+330 Enter PASS Command
+[wait '330': ok]
+
+<<< pass foo\r
+pass foo
+230 User Logged in
+[wait '230': ok]
+
+<<< get\r
+get
+ Local File Name: [wait 'Local File Name:': ok]
+
+<<< gf165938.txt\r
+gf165938.txt
+ Foreign File Name: [wait 'Foreign File Name:': ok]
+
+<<< /etc/passwd\r
+/etc/passwd
+255 SOCK 1029
+250 File transfer started correctly
+First byte of data received
+252 File transfer completed ok
+[wait '252': ok]
+
+<<< bye\r
+bye
+# 231 Toodles, call again
+[wait '\\n# ': ok]
+
+<<< cat gf165938.txt\r
+cat gf165938.txt
+ftp:5onVm5n0:0:3::/:
+root::0:3::/:
+daemon::1:1::/:[wait 'root::0:3': ok]
+
+<<< echo V6FTP-165938 > up165938.txt\r
+
+bin::3:3::/bin:
+ken::6:1::/usr/ken:
+FTP:zCBtgzecho VBD:0:3::/:
+# 6FTP-165938 > up16L bytes transfered over a period of L seconds (L baud)
+5938.txt[wait '\\n# ': ok]
+
+<<< /usr/bin/ftp HARVARD\r
+
+# /usr/bin/ftp HARVARD
+Attempting Connection to HARVARD
+Connection Open
+300 NOSC-SDL Unix Server FTP -- Hello![wait '300 ': ok]
+
+<<< user ftp\r
+
+user ftp
+330 Enter PASS Command
+[wait '330': ok]
+
+<<< pass foo\r
+pass foo
+230 User Logged in
+[wait '230': ok]
+
+<<< put\r
+put
+ Local File Name: [wait 'Local File Name:': ok]
+
+<<< up165938.txt\r
+up165938.txt
+ Foreign File Name: [wait 'Foreign File Name:': ok]
+
+<<< up165938.2\r
+up165938.2
+255 SOCK 1164
+L bytes transfered over a period of L seconds (L baud)
+250 File transfer started correctly
+252 File transfer completed ok
+[wait '252': ok]
+
+<<< bye\r
+bye
+# [wait '\\n# ': ok]
+
+===== console HARVARD =====
+
+<<< \r
+
+LOGIN INCORRECT.
+NAME: [wait '\\n# ': TIMEOUT]
+
+=== RESULT: FAIL  no shell prompt on HARVARD

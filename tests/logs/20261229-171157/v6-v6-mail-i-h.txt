@@ -1,0 +1,91 @@
+=== v6-v6-mail-i-h : mail ILLINOIS -> HARVARD
+=== 2026-12-29 17:13:25
+
+===== console ILLINOIS =====
+
+<<< \r
+
+# 
+[wait '\\n# ': ok]
+[mailer already running on ILLINOIS]
+
+<<< /bin/sndmsg\r
+/bin/sndmsg
+To: 
+[wait 'To: ': ok]
+
+<<< root@HARVARD\r
+root@HARVARD
+cc: 
+[wait 'cc: ': ok]
+
+<<< \r
+
+Subject: 
+[wait 'Subject: ': ok]
+
+<<< V6 MAIL 171157\r
+V6 MAIL 171157
+Type letter:
+[wait 'Type letter:': ok]
+
+<<< test 171157 from ILLINOIS\r
+
+<<< ^D
+
+-----
+test 171157 from ILLINOIS
+^D-----
+root@HARVARD -- queued
+[wait 'queued': ok]
+
+# Jan  1 96:99:46 Mailer: Mail in 00009A0D0B3300 for root at HARVARD
+Jan  1 96:99:46 Mailer: 300 NOSC-SDL Unix Server Fer FTP -- Hello!
+Jan  1 96:99:46 Mailer: 350 Enter Mail, end by a line with only '.'
+Jan  1 96:99:47 Mailer: 256 Mail Delivered
+[wait '256 Mail (completed successfully|Delivered)': ok]
+
+===== console HARVARD =====
+
+<<< \r
+
+  [you have new mail]
+# 
+[wait '\\n# ': ok]
+
+<<< cat /.mail\r
+cat /.mail
+
+Date:  1 Jan 1970 at 9687-PST
+From: ftp at ILLINOIS
+Subject: V6 MAIL 165938
+To: root at HARVARD
+
+test 165938 from ILLINOIS
+-------
+
+
+Date:  1 Jan 1970 at 9692-PST
+From: ftp at ILLINOIS
+Subject: V6 MAIL 170716
+To: root at HARVARD
+
+70716 from ILLINOIS
+-------
+
+
+Date: 29 DEC 1975 1111-EST
+From: GUEST at BBN-TENEX
+Subject: TENEX MAIL 171122
+To:   ROOT at HARVARD
+
+FROM TENEX 171122
+-------
+
+
+Date:  1 Jan 1970 at 9698-PST
+From: ftp at ILLINOIS
+Subject: V6 MAIL 171157
+[wait 'V6\\ MAIL\\ 171157': ok]
+
+=== RESULT: PASS

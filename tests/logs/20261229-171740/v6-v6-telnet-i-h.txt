@@ -1,0 +1,46 @@
+=== v6-v6-telnet-i-h : telnet ILLINOIS -> HARVARD
+=== 2026-12-29 17:17:40
+
+===== console ILLINOIS =====
+
+<<< \r
+
+# 
+[wait '\\n# ': ok]
+
+<<< /usr/bin/telnet HARVARD\r
+/usr/bin/telnet HARVARD
+Attempting Connection to HARVARD
+ Connection open
+[wait 'Connection open': ok]
+
+
+
+login: 
+[wait 'login: ': ok]
+
+<<< root\r
+root
+You have mail.
+# 
+[wait '\\n# ': ok]
+
+<<< echo V6TNET-171740\r
+echo V6TNET-171740
+V6TNET-171740
+[wait '\\nV6TNET-171740\\r': ok]
+
+# 
+[wait '\\n# ': ok]
+
+<<< ^bye\r
+^bye
+# 
+[wait '\\n# ': ok]
+
+<<< echo BACK-171740\r
+echo BACK-171740
+BACK-171740
+[wait '\\nBACK-171740\\r': ok]
+
+=== RESULT: PASS

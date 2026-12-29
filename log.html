@@ -38,7 +38,8 @@ svrtel server), to the other V6 host (telnet and FTP both ways), and to BBN-TENE
 Telnet and User FTP). The pad error that stopped large transfers was found and fixed in the
 simh IMP device (§23). The “pty blocker” of §33 was looked at today and dissolved: a killed
 client leaves “Sorry, no ptys” only for a ~10-second teardown window — a retry a little
-later works (§45).
+later works (§45). The acceptance tests — twelve checks of telnet, FTP and mail, V6↔V6 and
+V6↔TENEX — are <code>tests/v6nettest.py</code>: 12/12 (§46).
 Code and tools: <a href="https://github.com/obsolescence/ncp-unix-v6">github.com/obsolescence/ncp-unix-v6</a> (private).
 A plain-language recap of the first day’s work, from the disk image up, closes the log (§35–§42).</p>
 
@@ -939,6 +940,9 @@ numbering, not a memory shortage).</p>
 <li><strong>The svrtel pty “blocker” is closed</strong> (§45) — it was a ~10-second
 teardown window, not a leak: nothing to fix. Optional only: ptyB..H / tty lines if genuinely
 concurrent sessions ever matter (NPTY is 2, §44).</li>
+<li><strong>Acceptance tests</strong> — run <code>tests/v6nettest.py</code> (12 checks:
+telnet, FTP, mail — V6↔V6 and V6↔TENEX, both directions; transcripts in
+<code>tests/logs/</code>) after any change to the kernel, daemon or userland (§46).</li>
 <li><strong>UCSB (host 67 = IMP 3, host 1)</strong> — the third V6 host wanted, but later,
 once the disk images are final: a v6 cage node UCSB meant for other profiles (it does not
 belong in the single profile), with its disk, /usr/net/hnames and /dev/net nodes, then
@@ -1565,6 +1569,55 @@ netread wait; it was just retried later.)</p>
 <p>So there is nothing to fix: no ptyB..H nodes needed (NPTY is 2 anyway — §44 — and ptyA
 is the only one with a device node), no init bug, no kernel patch. A retry a few seconds
 after an abruptly killed client works.</p>
+
+<h2>46. The acceptance test: twelve checks, telnet/FTP/mail both ways <span class="date">29 Dec 2026</span></h2>
+
+<p>A repeatable test procedure: <code>tests/v6nettest.py</code> drives the two V6 consoles and
+the BBN-TENEX tty line and runs twelve end-to-end checks through the hosts’ own programs —
+telnet, FTP and mail from a V6 host to another V6 host and to TENEX, and the other way
+round. PASS/FAIL per test; a transcript per test is saved under
+<code>tests/logs/&lt;timestamp&gt;/</code> (<code>summary.txt</code> + <code>&lt;name&gt;.txt</code>;
+<code>latest</code> symlink). Procedure and pitfalls: <code>tests/README.md</code>.</p>
+
+<table>
+<tr><th>test</th><th>what it does</th></tr>
+<tr><td><code>v6-v6-telnet-i-h</code></td><td>ILLINOIS: <code>/usr/bin/telnet HARVARD</code> → login: → root → echo → ^bye</td></tr>
+<tr><td><code>v6-v6-telnet-h-i</code></td><td>the same HARVARD → ILLINOIS</td></tr>
+<tr><td><code>v6-v6-ftp-i-h</code></td><td>ILLINOIS: <code>ftp HARVARD</code> → user ftp / pass foo → get /etc/passwd (content checked) → put a file (checked on HARVARD) → bye</td></tr>
+<tr><td><code>v6-v6-ftp-h-i</code></td><td>the same HARVARD → ILLINOIS</td></tr>
+<tr><td><code>v6-v6-mail-i-h</code></td><td>ILLINOIS: <code>sndmsg root@HARVARD</code> → queued → mailer 256 Mail Delivered → HARVARD <code>cat /.mail</code></td></tr>
+<tr><td><code>v6-v6-mail-h-i</code></td><td>the same HARVARD → ILLINOIS</td></tr>
+<tr><td><code>v6-tenex-telnet</code></td><td>ILLINOIS: <code>telnet BBN-TENEX</code> → EXEC banner → LOGIN GUEST SECRET 1 → SYSTAT → ^bye</td></tr>
+<tr><td><code>tenex-v6-telnet</code></td><td>TENEX tty: TELNET → conn 211 27 → login: → ROOT → ls → ^Z, disconnect, quit</td></tr>
+<tr><td><code>v6-tenex-ftp</code></td><td>ILLINOIS: <code>ftp BBN-TENEX</code> → user guest / pass secret / acct 1 → get PASS2.TXT → put (read back) → bye</td></tr>
+<tr><td><code>tenex-v6-ftp</code></td><td>TENEX tty: FTP → CONNECT 211 → LOGIN ftp foo → GET PASSC.TXT → SEND → file checked on HARVARD</td></tr>
+<tr><td><code>v6-tenex-mail</code></td><td>ILLINOIS: <code>sndmsg guest@BBN-TENEX</code> → mailer ack → TENEX READMAIL shows the subject</td></tr>
+<tr><td><code>tenex-v6-mail</code></td><td>TENEX: SNDMSG root@HARVARD → ok → HARVARD <code>cat /.mail</code></td></tr>
+</table>
+
+<p><strong>Result: 12/12 pass, 5 min 31 s</strong> (logs <code>20261229-171740</code>). The
+V6→TENEX directions had not been tried before and all three work too:</p>
+<ul>
+<li><code>/usr/bin/telnet BBN-TENEX</code> → TENEX EXEC 1.54 banner, <code>@</code> →
+LOGIN GUEST SECRET 1 → JOB n ON TTY → SYSTAT → <code>^bye</code> back to the V6 shell.</li>
+<li><code>/usr/bin/ftp BBN-TENEX</code> → 300 BBN-TENEX FTP Server 1.43 → <code>user guest</code>,
+<code>pass secret</code> → “331 Password OK, Account please,” → <code>acct 1</code> → 230 Login
+completed → get (“250 ASCII retrieve of &lt;GUEST&gt;PASS2.TXT;1 started … 252 Transfer
+completed.”) and put both work. The V6 client passes unknown lines (acct) to the server.</li>
+<li><code>sndmsg guest@BBN-TENEX</code> → mailer “350 Type mail, ended by a line with only a
+‘.’”, “256 Mail completed successfully.” → TENEX READMAIL: “Mail from ILLINOIS … From: ftp at
+ILLINOIS … Subject: V6 MAIL …”. (TENEX→V6: SNDMSG root@HARVARD → “ROOT at HARVARD -- ok”.)</li>
+</ul>
+
+<p>Small things the building turned up: V6 srvrftp’s mail reply is “256 Mail Delivered”
+(TENEX says “256 Mail completed successfully”); the V6 ftp client’s child prints its last
+lines (“231 Toodles, call again”, “L bytes transfered …”) up to a second after the shell
+prompt and they land in the next command’s output — once splitting the prompt itself
+(“pe#riod”) — so the runner lets output settle (quiet) before sending; and a wait must
+consume only up to its match (an early flush ate the <code>login:</code> prompt that arrived
+with <code>Connection open</code>). The mailer is not started by the cage: the tests start
+<code>/usr/net/etc/mailer 5 3 1 &amp;</code> on a host whose console has no Mailer banner
+yet.</p>
 
 <p><small>Log started 28 December 2026. Tools and logs: <code>~/Documents/x5/pidp11/v6ncp/work/</code>
 (dumpfs.py, fsedit.py, rebuild_free.py, v6sim.py, build scripts, simh logs).</small></p>

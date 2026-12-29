@@ -1,0 +1,45 @@
+=== v6-v6-telnet-h-i : telnet HARVARD -> ILLINOIS
+=== 2026-12-29 17:03:47
+
+===== console HARVARD =====
+
+<<< \r
+
+# 
+[wait '\\n# ': ok]
+
+<<< /usr/bin/telnet ILLINOIS\r
+/usr/bin/telnet ILLINOIS
+Attempting Connection to ILLINOIS
+ Connection open
+[wait 'Connection open': ok]
+
+
+
+login: 
+[wait 'login: ': ok]
+
+<<< root\r
+root
+You have mail.
+# 
+[wait '\\n# ': ok]
+
+<<< echo V6TNET-170347\r
+echo V6TNET-170347
+V6TNET-170347
+[wait '\\nV6TNET-170347\\r': ok]
+
+<<< ^bye\r
+
+# 
+[wait '\\n# ': ok]
+
+<<< echo BACK-170347\r
+^bye
+o BACK-170347
+# o: not found
+# 
+[wait '\\nBACK-170347\\r': TIMEOUT]
+
+=== RESULT: FAIL  shell not usable after ^bye

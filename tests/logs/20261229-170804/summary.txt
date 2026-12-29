@@ -1,0 +1,4 @@
+v6nettest 2026-12-29 17:08:04  (tag 170804)
+zoo /home/x/Documents/x5/arpanet2/arpanet-zoo
+
+PASS tenex-v6-telnet    telnet BBN-TENEX -> HARVARD (User Telnet 3.5)               26.3 s

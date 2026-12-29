@@ -1,0 +1,15 @@
+v6nettest 2026-12-29 17:11:57  (tag 171157)
+zoo /home/x/Documents/x5/arpanet2/arpanet-zoo
+
+PASS v6-v6-telnet-i-h   telnet ILLINOIS -> HARVARD                                  11.2 s
+PASS v6-v6-telnet-h-i   telnet HARVARD -> ILLINOIS                                  10.9 s
+FAIL v6-v6-ftp-i-h      FTP ILLINOIS -> HARVARD: get /etc/passwd, put a file        32.5 s   (FAIL  no prompt after cat)
+PASS v6-v6-ftp-h-i      FTP HARVARD -> ILLINOIS: get /etc/passwd, put a file        33.3 s
+PASS v6-v6-mail-i-h     mail ILLINOIS -> HARVARD                                    16.2 s
+PASS v6-v6-mail-h-i     mail HARVARD -> ILLINOIS                                    14.5 s
+PASS v6-tenex-telnet    telnet ILLINOIS -> BBN-TENEX                                12.6 s
+PASS tenex-v6-telnet    telnet BBN-TENEX -> HARVARD (User Telnet 3.5)               31.1 s
+FAIL v6-tenex-ftp       FTP ILLINOIS -> BBN-TENEX                                   44.2 s   (FAIL  no prompt after cat)
+PASS tenex-v6-ftp       FTP BBN-TENEX -> HARVARD (User FTP 1.22)                    52.9 s
+PASS v6-tenex-mail      mail ILLINOIS -> BBN-TENEX                                  22.2 s
+PASS tenex-v6-mail      mail BBN-TENEX -> HARVARD                                   33.5 s

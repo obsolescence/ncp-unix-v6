@@ -1,0 +1,70 @@
+=== v6-v6-ftp-i-h : FTP ILLINOIS -> HARVARD: get /etc/passwd, put a file
+=== 2026-12-29 17:12:20
+
+===== console ILLINOIS =====
+
+<<< \r
+
+# 
+[wait '\\n# ': ok]
+
+<<< /usr/bin/ftp HARVARD\r
+/usr/bin/ftp HARVARD
+Attempting Connection to HARVARD
+Connection Open
+300 
+[wait '300 ': ok]
+
+<<< user ftp\r
+NOSC-SDL Unix Server FTP -- Hello!
+user ftp
+330
+[wait '330': ok]
+
+<<< pass foo\r
+ Enter PASS Command
+pass foo
+230
+[wait '230': ok]
+
+<<< get\r
+ User Logged in
+get
+ Local File Name:
+[wait 'Local File Name:': ok]
+
+<<< gf171157.txt\r
+ gf171157.txt
+ Foreign File Name:
+[wait 'Foreign File Name:': ok]
+
+<<< /etc/passwd\r
+ /etc/passwd
+255 SOCK 1285
+250 File transfer started correctly
+First byte of data received
+252
+[wait '252': ok]
+
+<<< bye\r
+ File transfer completed ok
+bye
+# 
+[wait '\\n# ': ok]
+
+<<< cat gf171157.txt\r
+231 Toodles, call again
+cat gf171157.txt
+ftp:5onVm5n0:0:3::/:
+root::0:3
+[wait 'root::0:3': ok]
+::/:
+daemon::1:1::/:
+bin::3:3::/bin:
+ken::6:1::/usr/ken:
+FTP:zCBtgzBD:0:3::/:
+L bytes transfered over a pe#riod of L seconds (L b aud)
+
+[wait '\\n# ': TIMEOUT]
+
+=== RESULT: FAIL  no prompt after cat

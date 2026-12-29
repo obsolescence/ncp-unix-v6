@@ -1,0 +1,5 @@
+v6nettest 2026-12-29 17:07:16  (tag 170716)
+zoo /home/x/Documents/x5/arpanet2/arpanet-zoo
+
+PASS v6-v6-mail-i-h     mail ILLINOIS -> HARVARD                                    14.5 s
+PASS v6-v6-mail-h-i     mail HARVARD -> ILLINOIS                                    12.9 s

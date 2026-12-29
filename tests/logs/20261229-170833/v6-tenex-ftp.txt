@@ -1,0 +1,133 @@
+=== v6-tenex-ftp : FTP ILLINOIS -> BBN-TENEX
+=== 2026-12-29 17:08:33
+
+===== console ILLINOIS =====
+
+<<< \r
+
+# 
+[wait '\\n# ': ok]
+
+<<< echo V6FTP-170833 > pu170833.txt\r
+echo V6FTP-170833 > pu170833.txt
+# 
+[wait '\\n# ': ok]
+
+<<< /usr/bin/ftp BBN-TENEX\r
+/usr/bin/ftp BBN-TENEX
+Attempting Connection to BBN-TENEX
+Connection Open
+300 BBN-TENEX FTP Server
+[wait '300 BBN-TENEX FTP Server': ok]
+
+<<< user guest\r
+ 1.43.0.0 - at MON 29-DEC-75 11:08-EST
+user guest
+330
+[wait '330': ok]
+
+<<< pass secret\r
+ User name accepted. Password, please.
+pass secret
+331
+[wait '331': ok]
+
+<<< acct 1\r
+ Password OK, Account please.
+acct 1
+230
+[wait '230': ok]
+
+<<< get\r
+ Login completed.
+get
+ Local File Name:
+[wait 'Local File Name:': ok]
+
+<<< gt170833.txt\r
+ gt170833.txt
+ Foreign File Name:
+[wait 'Foreign File Name:': ok]
+
+<<< PASS2.TXT\r
+ PASS2.TXT
+255 SOCK 3276801539
+250 ASCII retrieve of <GUEST>PASS2.TXT;1 started.
+First byte of data received
+252
+[wait '252': ok]
+
+<<< put\r
+ Transfer completed.
+put
+ Local File Name:
+[wait 'Local File Name:': ok]
+
+<<< pu170833.txt\r
+ pu170833.txt
+ Foreign File Name:
+[wait 'Foreign File Name:': ok]
+
+<<< TENPT170833.TXT\r
+ TENPT170833.TXT
+255 SOCK 3276801538
+250 Store of <GUEST>TENPT170833.TXT;1;P777752;A1, ASCII type, started.
+L bytes transfered over a period of L seconds (L baud)
+252
+[wait '252': ok]
+
+<<< get\r
+ Transfer completed.
+L bytes transfered over a period of L seconds (L baud)
+get
+ Local File Name:
+[wait 'Local File Name:': ok]
+
+<<< gb170833.txt\r
+ gb170833.txt
+ Foreign File Name:
+[wait 'Foreign File Name:': ok]
+
+<<< TENPT170833.TXT\r
+ TENPT170833.TXT
+255 SOCK 3276801539
+250 ASCII retrieve of <GUEST>TENPT170833.TXT;1 started.
+252
+[wait '252': ok]
+
+<<< bye\r
+ Transfer completed.
+bFirst byte of data received
+ye
+# 
+[wait '\\n# ': ok]
+
+<<< cat gt170833.txt\r
+231 BYE command received.
+cat gt170833.txt
+ftp:5onVm5n0:0:3::/:
+root::0:3
+[wait 'root::0:3': ok]
+::/:
+daemon::1:1::/:
+bin::3:3::/bin:
+ken::6:1::/usr/ken:
+FTP:zCBtgzBD:0:3::/:
+# 
+[wait '\\n# ': ok]
+
+<<< cat gb170833.txt\r
+cat gb170L bytes transfered over a period of L seconds (L baud)
+833.txt
+V6FTP-170833
+[wait 'V6FTP-170833': ok]
+
+# 
+[wait '\\n# ': ok]
+
+<<< rm gt170833.txt gb170833.txt pu170833.txt\r
+rm gt170833.txt gb170833.txt pu170833.txt
+# 
+[wait '\\n# ': ok]
+
+=== RESULT: PASS
