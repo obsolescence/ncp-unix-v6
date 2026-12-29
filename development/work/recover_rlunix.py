@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Put a bootable squoze kernel back at /rlunix in low blocks."""
 import sys
-sys.path.insert(0, '/home/x/Documents/x5/pidp11/v6ncp/work')
+sys.path.insert(0, '/home/x/Documents/x5/pidp11/v6ncp/development/work')
 from dumpfs import V6FS
 from fsedit import V6FSW
 from rebuild_free import rebuild_free
 
-IMG = '/home/x/Documents/x5/pidp11/v6ncp/work/v6ncp.dsk'
-SRC = '/home/x/Documents/x5/pidp11/v6ncp/work/v6nosc.dsk'
+IMG = '/home/x/Documents/x5/pidp11/v6ncp/development/work/v6ncp.dsk'
+SRC = '/home/x/Documents/x5/pidp11/v6ncp/development/work/v6nosc.dsk'
 src = V6FS(SRC)
 data = src.readfile(src.lookup('/rlunix'))
 print('squoze rlunix', len(data))

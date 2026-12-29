@@ -17,11 +17,11 @@ Twelve checks, driven through the hosts' own programs:
   tenex-v6-mail      BBN-TENEX -> HARVARD   TENEX SNDMSG root@HARVARD; /.mail has it
 
 Usage:
-  python3 tests/v6nettest.py                 all tests
-  python3 tests/v6nettest.py --list          the names
-  python3 tests/v6nettest.py NAME...         some tests
+  python3 development/tests/v6nettest.py                 all tests
+  python3 development/tests/v6nettest.py --list          the names
+  python3 development/tests/v6nettest.py NAME...         some tests
 
-Logs: tests/logs/<YYYYmmdd-HHMMSS>/<name>.txt and summary.txt (and a
+Logs: development/tests/logs/<YYYYmmdd-HHMMSS>/<name>.txt and summary.txt (and a
 `latest` symlink).  Needs the zoo up: ILLINOIS, HARVARD, BBN-TENEX (see
 arpanet-zoo: arpa up imp4 imp12 imp6 imp31 imp5 imp9 imp49 illinois
 harvard linux bbn-tenex).  The V6 hosts are driven on their consoles

@@ -25,6 +25,8 @@
 
 <h1>Unix V6 on the ARPANET<br><small>the road to success — a development log</small></h1>
 
+<p class="note"><strong>Directory note:</strong> this log keeps the original path names — <code>work/</code>, <code>tests/</code>, <code>leads/</code> now live under <code>development/</code>, and the run-it material is in <code>release/</code> (§49).</p>
+
 <p class="note"><strong>Project:</strong> run Unix V6 with its original NCP (ARPANET 1822) networking on a
 simulated PDP-11, and get it talking to an IMP. <strong>Not TCP</strong> — the plan is the
 1978-era Illinois/NOSC “Network Unix” NCP stack, the LH-DH/11 host interface
@@ -41,7 +43,7 @@ client leaves “Sorry, no ptys” only for a ~10-second teardown window — a r
 later works (§45). The acceptance tests — twelve checks of telnet, FTP and mail, V6↔V6 and
 V6↔TENEX — are <code>tests/v6nettest.py</code>: 12/12 (§46). Clean final images:
 <code>backups/v6ncp-zoo-*-20261229-clean.dsk</code>; the README and the zoo’s v6 cage
-page are up to date (§47).
+page are up to date (§47). Released (§49): <code>release/</code> has the two disk images (<code>v6-disks.zip</code>), the simh patches and the how-to; the workshop is under <code>development/</code>.
 Code and tools: <a href="https://github.com/obsolescence/ncp-unix-v6">github.com/obsolescence/ncp-unix-v6</a> (private).
 A plain-language recap of the first day’s work, from the disk image up, closes the log (§35–§42).</p>
 
@@ -1680,6 +1682,37 @@ names) and the sha256 list updated (ILLINOIS <code>a8a83e52…</code>, HARVARD
 <code>3571417d…</code>). Note root’s password field is still empty — anyone who types
 <code>root</code> still gets in; adding a root password is a separate decision (it would also
 be asked for on the console).</p>
+
+<h2>49. Release: release/ and development/ <span class="date">29 Dec 2026</span></h2>
+
+<p>A visitor could not run anything from the repository: the disk images were
+git-ignored (the squoze base too), the simulator side was a patch against a
+tree he did not have, and the quick start used paths that exist only here.
+Restructured:</p>
+
+<ul>
+<li><code>release/</code> — what a visitor needs: <code>v6-disks.zip</code> (the two zoo
+disks: <code>v6-illinois.dsk</code>, <code>v6-harvard.dsk</code>), <code>simh/</code>
+(<code>pdp11-ii.patch</code>, <code>pdp11-imp.patch</code>, the combined <code>h316-zoo.patch</code>,
+<code>pdp11_imp.c</code>, the Open SIMH licence, the provenance), <code>README.md</code> (how to
+boot, the IMP link, accounts, the HARVARD note, provenance) and <code>CUSTOMISE.md</code>
+(host table, <code>/dev/net</code> nodes, accounts, ptys).</li>
+<li><code>development/</code> — the workshop under one directory: <code>work/</code>,
+<code>leads/</code>, <code>tests/</code>, <code>EXPLORATION.md</code>. <code>work/README.md</code> is new:
+what is in there and how to use the tools. <code>tests/README.md</code> gained the host-names
+note: HARVARD was our experimental second host, the zoo’s HARV-11 slot (a PDP-11 user host
+in RFC 597) — as far as we know the real Harvard PDP-11 did not run this.</li>
+<li>The log keeps the old path names; the live docs point to the new ones.</li>
+</ul>
+
+<p>The simh recipe was re-checked from a clean checkout: open-simh 87eb7d5e +
+<code>pdp11-ii.patch</code> + <code>pdp11-imp.patch</code> builds, and
+<code>pdp11_imp_test.ini</code> says 8 PASSED. The <code>mknod</code> and <code>hnames</code> commands
+of CUSTOMISE.md were tried on a copy of the ILLINOIS disk
+(<code>/etc/mknod /dev/net/NEWHOST c 128 99</code>, <code>echo 'NEWHOST 99' &gt;&gt;
+/usr/net/hnames</code>). Before zipping, the leftover <code>/tmp/passwd.bak</code> came off the
+HARVARD image and its clean snapshot and hash were redone (HARVARD now
+<code>a0fe1df9…</code>; ILLINOIS <code>a8a83e52…</code> unchanged).</p>
 
 <p><small>Log started 28 December 2026. Tools and logs: <code>~/Documents/x5/pidp11/v6ncp/work/</code>
 (dumpfs.py, fsedit.py, rebuild_free.py, v6sim.py, build scripts, simh logs).</small></p>

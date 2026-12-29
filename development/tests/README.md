@@ -33,9 +33,9 @@ not shown a `Mailer: Sleep time` banner since boot (`/usr/net/etc/mailer 5 3 1 &
 ## Running
 
     cd ~/Documents/x5/pidp11/v6ncp
-    /usr/bin/python3 tests/v6nettest.py              # all 12, about 5 1/2 minutes
-    /usr/bin/python3 tests/v6nettest.py --list       # names and what they check
-    /usr/bin/python3 tests/v6nettest.py NAME...      # a few
+    /usr/bin/python3 development/tests/v6nettest.py              # all 12, about 5 1/2 minutes
+    /usr/bin/python3 development/tests/v6nettest.py --list       # names and what they check
+    /usr/bin/python3 development/tests/v6nettest.py NAME...      # a few
 
 One line PASS / FAIL per test; exit status 0 when all pass.
 
@@ -58,7 +58,7 @@ One line PASS / FAIL per test; exit status 0 when all pass.
 
 ## Logs
 
-`tests/logs/<YYYYmmdd-HHMMSS>/` holds `summary.txt` and one `<name>.txt` per
+`development/tests/logs/<YYYYmmdd-HHMMSS>/` holds `summary.txt` and one `<name>.txt` per
 test (plus a `latest` symlink to the newest directory).  A transcript is the
 console output as it arrived; keys sent are marked `<<< ...` and each wait
 shows the pattern it matched (`[wait '...': ok]`, or `TIMEOUT`).
@@ -111,4 +111,4 @@ shows the pattern it matched (`[wait '...': ok]`, or `TIMEOUT`).
 ## Result
 
 2026-12-29: 12/12 pass, 5 min 31 s — see log.html §46 and
-`tests/logs/20261229-171740/`.
+`development/tests/logs/20261229-171740/`.

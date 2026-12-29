@@ -1,4 +1,4 @@
-# work/ — the workshop behind the V6 NCP system
+# development/work/ — the workshop behind the V6 NCP system
 
 The working directory of the reconstruction: the patched Illinois/NOSC source
 tree, the host-side disk-image tools, the kernel build configuration, the simh

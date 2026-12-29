@@ -3,7 +3,7 @@
 
 # Upstream clones kept locally (not part of this repo)
 /network-unix-v6/
-/work/jdbruner-simh/
+/development/work/jdbruner-simh/
 
 # Python
 __pycache__/
@@ -11,8 +11,8 @@ __pycache__/
 
 # Logs and runtime noise
 *.log
-/work/ncplinux/client.*
-/work/ncplinux/*.sock
+/development/work/ncplinux/client.*
+/development/work/ncplinux/*.sock
 
 # local tarball backups
 backups/*.tar

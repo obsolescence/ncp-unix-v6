@@ -6,8 +6,10 @@ Illinois/NOSC "Network Unix" NCP stack, the ACC LH-DH/11 host interface
 (emulated in simh from `jdbruner/simh`'s `pdp11_imp.c`) and the arpanet-zoo
 simulated H316 IMP.
 
-Read the development log first: [`log.html`](log.html) — §35–§42 are a
-plain-language recap, §46 the acceptance test.
+**To run it yourself, start at [`release/README.md`](release/README.md)** — the
+disk images, the simulator patches, how to boot, how to customise the host
+table and the accounts. The story is in [`log.html`](log.html); the workshop
+(sources, tools) is under [`development/`](development/).
 
 ## What works (29 Dec 2026)
 
@@ -17,10 +19,12 @@ HARVARD (host 137, IMP 9 slot 2) — run the NCP daemon
 `srvrtelnet` socket 1), the FTP server (`ftpsvr`/`srvrftp`, socket 3) and the
 user programs: `telnet`, `tn`, `ftp`, `sndmsg`/`mailer`/`msg`.
 
-(One of the two is a borrowed host slot: HARVARD historically was HARV-11, a
-PDP-11 user host, not a Unix V6 system — see `tests/README.md`.)
+(HARVARD is a borrowed host slot — the experimental second V6: historically it
+was HARV-11, a PDP-11 user host, not a Unix V6 system. See
+`development/tests/README.md`.)
 
-End to end, through the hosts' own programs (`tests/v6nettest.py`, 12/12):
+End to end, through the hosts' own programs (`development/tests/v6nettest.py`,
+12/12):
 
 - telnet, FTP and mail between the two V6 hosts, both directions
 - the same between a V6 host and BBN-TENEX (its User Telnet 3.5,
@@ -50,7 +54,7 @@ Two user login options — the passwordless root is deliberate:
 For FTP: `ftp` / `foo` (uid 0), and `FTP` / `FOO` for the TENEX-upcased login
 (HARVARD only).
 
-## Quick start
+## Quick start (with the arpanet-zoo)
 
     cd ~/Documents/x5/arpanet2/arpanet-zoo
     /usr/bin/python3 ./arpa up imp4 imp12 imp6 imp31 imp5 imp9 imp49 illinois harvard linux bbn-tenex
@@ -70,23 +74,29 @@ Mail needs the mailer, which the cage does not start:
 `/usr/net/etc/mailer 5 3 1 &` (5 s cycle, with logging). The test suite
 starts it when needed.
 
+A standalone way (pdp11-imp + the disk images, without the zoo) is in
+[`release/README.md`](release/README.md).
+
 ## Tests
 
-`tests/v6nettest.py` — twelve end-to-end checks of telnet, FTP and mail, V6↔V6
-and V6↔TENEX, both directions: PASS/FAIL and a transcript per test in
-`tests/logs/<timestamp>/`. See [`tests/README.md`](tests/README.md) (§46).
+`development/tests/v6nettest.py` — twelve end-to-end checks of telnet, FTP and
+mail, V6↔V6 and V6↔TENEX, both directions: PASS/FAIL and a transcript per test
+in `development/tests/logs/<timestamp>/`. See
+[`development/tests/README.md`](development/tests/README.md) (§46).
 
     cd ~/Documents/x5/pidp11/v6ncp
-    /usr/bin/python3 tests/v6nettest.py               # all 12, about 5 1/2 minutes
-    /usr/bin/python3 tests/v6nettest.py --list
+    /usr/bin/python3 development/tests/v6nettest.py               # all 12, about 5 1/2 minutes
+    /usr/bin/python3 development/tests/v6nettest.py --list
 
 ## Disk images
 
+The two disk images to ship are in [`release/`](release/) (a zip of the two
+`.dsk`, see `release/README.md`). Locally:
 `backups/v6ncp-zoo-illinois-20261229-clean.dsk` and
 `…-harvard-…-clean.dsk` are the zoo node disks, cleaned for a final image: no
 test debris, no mail, `icheck -s` rebuilt the free list (ILLINOIS; the last
 icheck showed "missing 44"), both `icheck` and `dcheck` silent; hashes in
-`work/zoo-disks-20261229.sha256`. To use one:
+`development/work/zoo-disks-20261229.sha256`. To use one:
 `cp backups/v6ncp-zoo-illinois-20261229-clean.dsk
 ~/Documents/x5/arpanet2/arpanet-zoo/run/nodes/illinois/v6.dsk`.
 
@@ -96,23 +106,25 @@ images are in `backups/` too (the 28 Dec pair: `…-20261228-clean.dsk`).
 
 ## Layout
 
+- `release/` — what a visitor needs: the disk images (zip), the simulator
+  patches with provenance, and the how-to (run, customise).
 - `log.html` — the development log (also the publication draft).
-- `EXPLORATION.md` — early survey notes: sources, drivers, simh.
-- `leads/` — reference snippets (jdbruner's ncp-branch files, illum/H316 headers).
-- `tests/` — `v6nettest.py`, its README, the saved transcripts.
-- `work/` — the workshop: the patched source tree, the disk-image tools, the
-  kernel build config and the simh patches. Detailed map and tool usage:
-  [`work/README.md`](work/README.md) — `dumpfs.py`, `fsedit.py`, `addfile.py`,
-  `rebuild_free.py`, `v6sim.py`, `build_fresh.py`, `nosc-src/`, `wkacc/`,
-  `vanilla-sys/`, `simh/`, `pwb1_c0..c2`, `pdp11_imp_test.ini` …
+- `development/` — the workshop:
+  - `work/` — the patched source tree, disk-image tools, kernel build config,
+    simh patches; detailed map and tool usage: [`development/work/README.md`](development/work/README.md).
+  - `leads/` — reference snippets (jdbruner's ncp-branch files, H316 headers).
+  - `tests/` — `v6nettest.py`, its README, the saved transcripts.
+  - `EXPLORATION.md` — early survey notes: sources, drivers, simh.
 
 ## Not in the repo (kept locally, too large / generated)
 
-- Disk images `*.dsk` (10 MB each): `work/v6ncp.dsk` is the current build disk;
-  `backups/` holds the milestone images (28 Dec pair, 29 Dec clean pair).
+- Disk images `*.dsk` (10 MB each; the two you need are zipped in `release/`):
+  `development/work/v6ncp.dsk` is the current build disk; `backups/` holds the
+  milestone images (28 Dec pair, 29 Dec clean pair).
 - Upstream clones: `network-unix-v6/` (github.com/pdp11/network-unix-v6),
-  `work/jdbruner-simh/` (jdbruner/simh branch `ncp`), and the arpanet-zoo tree
-  (`run/ext/open-simh`, `run/ext/linux-ncp`, H316 IMP, `run/ext/tenex-zoo`).
+  `development/work/jdbruner-simh/` (jdbruner/simh branch `ncp`), and the
+  arpanet-zoo tree (`run/ext/open-simh`, `run/ext/linux-ncp`, H316 IMP,
+  `run/ext/tenex-zoo`).
 
 ## Hard-won facts (see log.html for the stories)
 
