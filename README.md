@@ -28,9 +28,14 @@ End to end, through the hosts' own programs (`tests/v6nettest.py`, 12/12):
 - linux-ncp peer: `ncp-telnet` both ways; `ncp-ftp` only with the V6 client
   (its RFC 165/354/542 socket numbering differs — authentic, log §17)
 
-Not working: V6 → SU-AI (WAITS) — the open is refused, "Host is Unavailable"
-with `telnet`, "Can't connect to host" with `tn` (log §47). `netpr` and `host`
-(NALCON) are left out by choice.
+Open question: V6 → SU-AI (WAITS) — the open is refused, "Host is Unavailable"
+with `telnet`, "Can't connect to host" with `tn`; nothing shows on the SU-AI
+console, so WAITS's NCP turns it down before LISTNR sees it — cause not known
+(log §47). `netpr` and `host` (NALCON) are left out by choice.
+
+One telnet session at a time, as the configuration came from the archive: one
+pty pair (`/dev/ptyA`, `/dev/ttyA`; `h/param.h` has NPTY 2). More sessions can
+be configured (more pty/tty nodes and a larger NPTY), but that is not done.
 
 ## Quick start
 
