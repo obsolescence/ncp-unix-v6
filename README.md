@@ -21,7 +21,7 @@ simulated H316 IMP.
 
 **To run it yourself, start at [`release/README.md`](release/README.md)** — the
 disk images, the simulator patches, how to boot, how to customise the host
-table and the accounts. The story is in [`log.html`](log.html); the workshop
+table and the accounts. The story is in [`log.html`](https://obsolescence.github.io/ncp-unix-v6/log.html); the workshop
 (sources, tools) is under [`development/`](development/).
 
 ## What works (29 Dec 2026)
@@ -139,7 +139,7 @@ images are in `backups/` too (the 28 Dec pair: `…-20261228-clean.dsk`).
   arpanet-zoo tree (`run/ext/open-simh`, `run/ext/linux-ncp`, H316 IMP,
   `run/ext/tenex-zoo`).
 
-## Hard-won facts (see [log.html](https://github.com/obsolescence/ncp-unix-v6/blob/main/log.html) for the stories)
+## Hard-won facts (see [log.html](https://obsolescence.github.io/ncp-unix-v6/log.html) for the stories)
 
 - **Kernel data must stay below 0o140000.** The u block lives at virtual
   0o140000 (`_u = 140000`, an absolute assembler symbol) and `retu()` reloads
