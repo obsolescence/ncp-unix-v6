@@ -1,0 +1,4 @@
+v6nettest 2026-12-30 01:55:26  (tag 015526)
+zoo /home/x/Documents/x5/arpanet2/arpanet-zoo
+
+PASS v6-v6-telnet-i-h   telnet ILLINOIS -> HARVARD                                  10.5 s

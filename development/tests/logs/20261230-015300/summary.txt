@@ -1,0 +1,4 @@
+v6nettest 2026-12-30 01:53:00  (tag 015300)
+zoo /home/x/Documents/x5/arpanet2/arpanet-zoo
+
+PASS v6-tenex-telnet    telnet ILLINOIS -> BBN-TENEX                                12.7 s
