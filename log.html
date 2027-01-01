@@ -1714,6 +1714,46 @@ of CUSTOMISE.md were tried on a copy of the ILLINOIS disk
 HARVARD image and its clean snapshot and hash were redone (HARVARD now
 <code>a0fe1df9…</code>; ILLINOIS <code>a8a83e52…</code> unchanged).</p>
 
+<h2>50. Two V6 tty facts, from the 2.11BSD test bed: the EOF character is ^Z (032), and /dev has one pty <span class="date">31 Dec 2026</span></h2>
+
+<p><em>From the ncp-211bsd side: a 2.11BSD host (10.0.0.41) talks NCP to this V6 (10.0.0.40) through two H316 IMPs in SIMH, with a home-made telnet client (<code>ncpc</code>). A second telnet session kept failing with "Sorry, no ptys" after an abruptly closed first one. Chasing that gave two facts about this V6, checked in the sources and on the running system.</em></p>
+
+<p><strong>The tty EOF character is ^Z (032), not ^D.</strong>
+<code>nosc-files/h/tty.h:96</code>: <code>#define CEOT 032 /* ^Z */</code>, and
+<code>dmr/tty.c:81</code> sets <code>tp-&gt;t_EOT = CEOT</code>
+(<code>s1/login/tty.h:96</code> agrees).  On the running V6 a 004 sent to a
+tty is an ordinary character (the shell echoes ^D and carries on); a 032
+at the shell prompt is the EOF: <code>read()</code> returns 0, the shell
+exits, and getty prints <code>login:</code> again.  (Stale 004 definitions
+are still around in the tree — <code>mh/sgtty.h:34</code>,
+<code>dmr/nosctty/tty.h:49</code>; the kernel is built with h/tty.h.)
+Also <code>s1/getty.c:345</code>: <code>if (c==CEOT) exit();</code> — a ^Z
+at getty's own <code>login:</code> prompt just makes getty exit (init
+re-forks it).</p>
+
+<p><strong>One pty only.</strong>  <code>ls /dev</code> on this V6 lists
+<code>ptyA</code> and <code>ttyA</code>, and no <code>ptyB</code>
+(<code>h/param.h:23</code> has <code>NPTY 2</code> — §44 — but the second
+minor has no device node).  svrtel's <code>ptys[]</code> "ABCEDFGH"
+therefore always ends at ttyA: one telnet session at a time, and a session
+that is not logged out of keeps ttyA.</p>
+
+<p><strong>Seen from the other side.</strong>  The 2.11BSD <code>ncpc</code>
+reads its console tty in canonical mode, so ^D there was EOF on its own
+stdin: the connection was torn down without the V6 seeing anything, and the
+login stayed on ttyA (next connection: "Sorry, no ptys").  <code>ncpc</code>
+now writes 032 down the connection on stdin EOF: ^D at the V6 shell logs
+out — <code>login:</code> again on the same connection (ncp-211bsd commit
+556a1e9, its log §88).</p>
+
+<p><strong>Still open there:</strong> when the connection is closed from the
+2.11BSD side (CLS), the V6 daemon writes <code>#ncw op=3 id=… st=49</code>
+(EDAEIO) and svrtel prints "Open failure." (<code>kw_write: write error:
+13</code>), and a later connection attempt then stalls in the RFC exchange
+(the 2.11BSD daemon: "str-zero -&gt; all link=2", then nothing from the
+V6).  An IMP interface reset does not clear it; a V6 reboot does.  Not
+solved.</p>
+
 <p><small>Log started 28 December 2026. Tools and logs: <code>~/Documents/x5/pidp11/v6ncp/work/</code>
 (dumpfs.py, fsedit.py, rebuild_free.py, v6sim.py, build scripts, simh logs).</small></p>
 
